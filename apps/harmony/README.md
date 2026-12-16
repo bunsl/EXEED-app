@@ -7,6 +7,7 @@ ArkTS + ArkUI client for HarmonyOS NEXT / HarmonyOS 6.
 - v0.1 初始化：单 Ability、深色 UI、六个底部 Tab、首页演示数据与 5 个后续模块预览页。
 - 数据来自 `MockVehicleProvider` / 合成常量；没有网络权限，也没有真实云端调用。
 - 使用系统符号（`SymbolGlyph`）和自有车辆线稿资源，无第三方 UI 依赖。
+- v0.2 第一批：`protocol/ExeedSigning.ets` 与 `protocol/TokenTools.ets` 实现 eApp / TSP 签名、token 规范化与 JWT 过期读取；当前通过 ArkTS 编译验证，运行测试待补。
 
 ## 工具链
 
@@ -44,6 +45,7 @@ apps/harmony/
 │  ├─ data/                     Provider 接口、Mock 数据、功能页文案
 │  ├─ model/                    车辆摘要与状态模型
 │  ├─ pages/Index.ets           一级入口、顶部栏与底部导航
+│  ├─ protocol/                 请求签名与 token 工具（v0.2 进行中）
 │  ├─ theme/                    颜色令牌
 │  ├─ util/                     时间与数字格式化
 │  ├─ views/                    HomeView、FeatureView

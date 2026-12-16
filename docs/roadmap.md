@@ -2,6 +2,8 @@
 
 项目只交付 Apple、Android、HarmonyOS 三个原生 App。路线按“先可读、再可控、后洞察”推进；每个里程碑都必须能独立验收，不用演示数据替代缺失的真实能力。
 
+> 当前进度：v0.1 已提交（commit `41ac914`）；v0.2 第一批协议核心已落地，后续批次进行中。
+
 ## v0.1 — 原生三端骨架（已完成）
 
 **目标**：建立三端能构建、能测试、能继续扩展的工程底座，并统一演示数据、设计和协议边界。
@@ -34,6 +36,15 @@
 ## v0.2 — 三端设备端云端只读接入
 
 **目标**：在本人账号与已授权车辆上，用真实云端数据替换 mock，同时保持写操作关闭。
+
+**已完成的第一批（2026-12-16）**
+
+- [x] 共享合成向量：`protocol/vectors/protocol-vectors.json`（eApp 签名、TSP 签名、JWT 过期与无 `exp` 样例）
+- [x] Apple：`ExeedSigning`、`TokenTools` 与 `ProtocolCoreTests`
+- [x] Android：`ExeedSigning`、`TokenTools`、`ExeedSigningTest`、`TokenToolsTest`；`testDebugUnitTest` 通过
+- [x] HarmonyOS：`ExeedSigning`、`TokenTools`；ArkTS 编译与 HAP 构建通过
+- [ ] Apple 测试在 macOS / Xcode 上执行
+- [ ] HarmonyOS 协议工具运行测试（Hypium 或等价）
 
 **范围**
 

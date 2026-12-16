@@ -7,6 +7,7 @@ Kotlin + Jetpack Compose client for Android 8.0+ (API 26+).
 - v0.1 初始化：单 Activity、深色界面、六个底部 Tab、首页演示数据和 5 个后续模块预览页。
 - 数据来自本地 `MockVehicleProvider`；没有网络权限，也没有真实云端调用。
 - 领域模型、Provider 接口和格式化函数已按 `../../protocol/` 的字段命名预留。
+- v0.2 第一批：`protocol/ExeedSigning.kt` 与 `protocol/TokenTools.kt` 实现 eApp / TSP 签名、token 规范化与 JWT 过期读取，使用共享合成向量测试。
 
 ## 工具链
 
@@ -32,6 +33,7 @@ APK 输出：`app/build/outputs/apk/debug/app-debug.apk`。
 app/src/main/java/com/example/exeed/
 ├─ data/          VehicleProvider 接口与 MockVehicleProvider
 ├─ model/         车辆摘要与状态模型
+├─ protocol/       请求签名与 token 工具（v0.2 进行中）
 ├─ ui/             Compose 页面、组件与主题
 ├─ ui/theme/       颜色令牌与 MaterialTheme
 ├─ util/           时间、数字、胎压格式化

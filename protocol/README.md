@@ -7,9 +7,11 @@
 ```text
 protocol/
 ├─ README.md
-└─ fixtures/
-   ├─ demo-vehicle.json   合成车辆摘要
-   └─ demo-status.json    合成车辆状态
+├─ fixtures/
+│  ├─ demo-vehicle.json   合成车辆摘要
+│  └─ demo-status.json    合成车辆状态
+└─ vectors/
+   └─ protocol-vectors.json  合成签名与 token 向量
 ```
 
 ## v0.1 约定
@@ -45,12 +47,31 @@ EXEED 原始字段（约 119 个，含重复口径、哨兵值和未确认枚举
 | Android | `apps/android/app/src/main/java/com/example/exeed/model/Vehicle.kt` | `.../data/VehicleProvider.kt` |
 | HarmonyOS | `apps/harmony/entry/src/main/ets/model/Vehicle.ets` | `.../data/MockVehicleProvider.ets` |
 
-## v0.2 需要补充的内容
+## 协议签名与 token 工具（v0.2 第一批）
 
-1. eApp 与 TSP / NTSP 请求签名、时间戳与 nonce 的合成测试向量。
-2. 原始字段 → 规范字段的映射表及未确认枚举清单。
-3. token 元数据（过期时间、刷新时间、来源）与错误码表；不包含 token 明文。
-4. 真实车况响应剥离个人信息后的结构样例；不得提交真实 VIN、位置、账号或完整响应。
+三端已经各自实现以下纯逻辑，并由 `protocol-vectors.json` 的合成向量约束：
+
+- eApp 签名：`apiCode`、`appId`、`randomstr`、`timestamp`、`transationid` 按 key 字典序拼成 `k=v&...`，追加 `&secretKey=<secret>`，SHA-256 后 Base64 大写。
+- TSP 签名：`appId`、`data`（body 中的 JSON 字符串）、`requestId`、`version`、`secretKey`、`nonce`、`timestamp` 按固定顺序拼接，HMAC-SHA256 后 Base64 大写。
+- token 规范化：去除首尾空白、引号与重复的 `Bearer` 前缀，保留原始 token 内容。
+- token 过期读取：读取 JWT 第二段 payload 中的数字 `exp`（不验证签名）；`needsRefresh` 在 `exp` 缺失或进入刷新提前量时返回 true。
+
+第二批（尚未完成）：eApp 请求体 / 头构造、响应包解析、`sdk_token` 刷新流程、带可注入 transport 的只读客户端与字段映射。
+
+签名向量使用测试专用 appId / secret，例如 `test-eapp-secret`、`test-tsp-secret`，不代表任何真实服务配置。向量与三端测试位置：
+
+| 平台 | 实现 | 测试 |
+| --- | --- | --- |
+| Apple | `apps/apple/ExeedCore/Protocol/` | `apps/apple/ExeedCoreTests/ProtocolCoreTests.swift` |
+| Android | `apps/android/app/src/main/java/com/example/exeed/protocol/` | `app/src/test/java/com/example/exeed/ExeedSigningTest.kt`、`TokenToolsTest.kt` |
+| HarmonyOS | `apps/harmony/entry/src/main/ets/protocol/` | 尚无本地测试，随 ArkTS 编译验证 |
+
+## v0.2 还需要补充的内容
+
+1. 原始字段 → 规范字段的映射表及未确认枚举清单。
+2. token 元数据（过期时间、刷新时间、来源）与错误码表；不包含 token 明文。
+3. 真实车况响应剥离个人信息后的结构样例；不得提交真实 VIN、位置、账号或完整响应。
+4. eApp / TSP 响应包解析与只读 HTTP 客户端。
 
 ## 安全规则
 

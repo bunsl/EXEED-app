@@ -146,6 +146,8 @@ export interface VehicleProvider {
 
 三端各自实现同一套只读流程，语义保持一致：
 
+> 当前进展：三端已实现第一批纯协议工具——eApp / TSP 签名、token 规范化与 JWT `exp` 读取，并用 `protocol/vectors/protocol-vectors.json` 的合成向量约束。真实 HTTP 客户端、响应解析、系统安全存储与导入界面仍属于后续批次。
+
 1. **导入 eApp token。** 在 App 的受保护设置流程中粘贴 eApp token；客户端校验格式后保存。参考实现尚无闭环的星途短信登录入口，所以 v0.2 不假设可以自动登录。
 2. **获取车辆。** 按 eApp 签名规则调用车辆列表接口；在本地维护 `vehicleId ↔ VIN` 映射，对外只展示脱敏信息。
 3. **换取 sdk_token。** 用 eApp token 调用 SDK token 刷新接口，保存短期 token 与用户标识；以 JWT `exp` 计算刷新时机，不写死天数。
@@ -232,6 +234,7 @@ v0.1 不保存任何真实 token，只包含合成演示数据。v0.2 的 token 
 | Android 构建与测试 | 已通过：`assembleDebug`、`testDebugUnitTest`；模拟器安装、首页与功能页切换、截图验证 |
 | HarmonyOS 构建 | 已通过：debug `assembleHap`，生成未签名 HAP；尚未运行到模拟器 / 真机 |
 | Apple 构建 | 当前环境没有 Xcode；只能提供工程配置、Swift 源码与 XCTest，需在 macOS 上首次构建验证 |
+| 协议签名与 token 工具 | 三端已实现并共享合成向量；Android JUnit 通过、HarmonyOS 编译通过、Apple XCTest 待 macOS 运行 |
 | 真实云端接入 | v0.2；当前无网络权限、无真实请求 |
 | token 过期 / 无效 | v0.2 设计：标记重新导入；不自动重试写操作 |
 | 数据陈旧或车辆离线 | v0.2 设计：显示上报时间与离线状态，不伪造实时刷新 |
@@ -239,7 +242,7 @@ v0.1 不保存任何真实 token，只包含合成演示数据。v0.2 的 token 
 
 测试策略：
 
-- Apple：`ExeedCoreTests` 覆盖演示数据与格式化；首次在 macOS 构建时补齐 scheme 与模拟器测试验证。
-- Android：JUnit 覆盖演示 provider 的契约字段、时间派生与未知车辆错误，以及时间、数字、胎压格式化。
-- HarmonyOS：v0.1 依赖 ArkTS 编译与 HAP 打包；v0.2 加入 Hypium 或等价的本地单元测试。
+- Apple：`ExeedCoreTests` 覆盖演示数据、格式化、签名向量、token 规范化与过期判断；首次在 macOS 构建时补齐 scheme 与模拟器测试验证。
+- Android：JUnit 覆盖演示 provider 的契约字段、时间派生与未知车辆错误，时间 / 数字 / 胎压格式化，以及签名向量、token 规范化与过期判断。
+- HarmonyOS：当前依赖 ArkTS 编译与 HAP 打包；协议工具已有实现，运行测试待加入 Hypium 或等价框架。
 - 三端共同：以 `protocol/fixtures/` 为基准补契约测试；真实账号测试显式 opt-in，不进入默认 CI。

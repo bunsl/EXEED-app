@@ -51,6 +51,8 @@
 - 包标识暂用 `com.example.exeed`；正式签名与发布前需要替换。
 - 仅实现深色主题；白天与“电量 × 时段”自动配色在 v0.2 补齐到三端。
 
+**v0.2 进行中：** 三端已加入共享的协议核心——eApp / TSP 请求签名、token 规范化与 JWT `exp` 读取，并由 [protocol-vectors.json](protocol/vectors/protocol-vectors.json) 的合成向量约束。Android 单元测试通过，HarmonyOS ArkTS 编译通过，Apple XCTest 已添加、待在 macOS 上运行。真实只读网络客户端、token 导入界面与系统安全存储尚未接入。
+
 ## 架构
 
 ```mermaid
