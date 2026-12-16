@@ -1,0 +1,240 @@
+name: Release
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  android:
+    name: Android release APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    outputs:
+      signed: ${{ steps.sign.outputs.signed }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Unit tests, release build and debug build
+        working-directory: apps/android
+        env:
+          EXEED_EAPP_APP_ID: ${{ secrets.EXEED_EAPP_APP_ID }}
+          EXEED_EAPP_SECRET: ${{ secrets.EXEED_EAPP_SECRET }}
+          EXEED_TSP_APP_ID: ${{ secrets.EXEED_TSP_APP_ID }}
+          EXEED_TSP_SECRET: ${{ secrets.EXEED_TSP_SECRET }}
+          EXEED_EAPP_BASE_URL: ${{ secrets.EXEED_EAPP_BASE_URL }}
+          EXEED_TSP_BASE_URL: ${{ secrets.EXEED_TSP_BASE_URL }}
+        run: |
+          set -euo pipefail
+          chmod +x gradlew
+          ./gradlew :app:testDebugUnitTest :app:assembleRelease :app:assembleDebug --console=plain --no-daemon
+      - name: Prepare APK artifacts and sign when keystore secrets exist
+        id: sign
+        working-directory: apps/android
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          VERSION="$(grep -oP 'versionName = "\K[^"]+' app/build.gradle.kts | head -1)"
+          test -n "$VERSION"
+          mkdir -p dist
+          cp app/build/outputs/apk/debug/app-debug.apk "dist/EXEED-${VERSION}-android-debug.apk"
+          cp app/build/outputs/apk/release/app-release-unsigned.apk "dist/EXEED-${VERSION}-android-release-unsigned.apk"
+
+          signed=false
+          if [ -n "${ANDROID_KEYSTORE_BASE64:-}" ]; then
+            : "${ANDROID_KEYSTORE_PASSWORD:?ANDROID_KEYSTORE_PASSWORD is required when ANDROID_KEYSTORE_BASE64 is set}"
+            : "${ANDROID_KEY_ALIAS:?ANDROID_KEY_ALIAS is required when ANDROID_KEYSTORE_BASE64 is set}"
+            : "${ANDROID_KEY_PASSWORD:?ANDROID_KEY_PASSWORD is required when ANDROID_KEYSTORE_BASE64 is set}"
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/exeed-release.keystore"
+            BUILD_TOOLS="$(ls -1 "${ANDROID_HOME}/build-tools" | sort -V | tail -1)"
+            ZIPALIGN="${ANDROID_HOME}/build-tools/${BUILD_TOOLS}/zipalign"
+            APKSIGNER="${ANDROID_HOME}/build-tools/${BUILD_TOOLS}/apksigner"
+            "$ZIPALIGN" -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk "$RUNNER_TEMP/exeed-release-aligned.apk"
+            "$APKSIGNER" sign \
+              --ks "$RUNNER_TEMP/exeed-release.keystore" \
+              --ks-key-alias "$ANDROID_KEY_ALIAS" \
+              --ks-pass env:ANDROID_KEYSTORE_PASSWORD \
+              --key-pass env:ANDROID_KEY_PASSWORD \
+              --out "dist/EXEED-${VERSION}-android-release.apk" \
+              "$RUNNER_TEMP/exeed-release-aligned.apk"
+            "$APKSIGNER" verify "dist/EXEED-${VERSION}-android-release.apk"
+            rm -f "$RUNNER_TEMP/exeed-release.keystore" "$RUNNER_TEMP/exeed-release-aligned.apk"
+            signed=true
+          fi
+          (cd dist && sha256sum ./*.apk > SHA256SUMS-android.txt)
+          echo "signed=$signed" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-${{ github.ref_name }}
+          path: apps/android/dist
+          if-no-files-found: error
+
+  apple:
+    name: Apple build, tests and unsigned IPA
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate Xcode project
+        working-directory: apps/apple
+        run: xcodegen generate
+      - name: Run ExeedCoreTests on an available iPhone simulator
+        working-directory: apps/apple
+        env:
+          EXEED_EAPP_APP_ID: ${{ secrets.EXEED_EAPP_APP_ID }}
+          EXEED_EAPP_SECRET: ${{ secrets.EXEED_EAPP_SECRET }}
+          EXEED_TSP_APP_ID: ${{ secrets.EXEED_TSP_APP_ID }}
+          EXEED_TSP_SECRET: ${{ secrets.EXEED_TSP_SECRET }}
+          EXEED_EAPP_BASE_URL: ${{ secrets.EXEED_EAPP_BASE_URL }}
+          EXEED_TSP_BASE_URL: ${{ secrets.EXEED_TSP_BASE_URL }}
+        run: |
+          set -euo pipefail
+          UDID="$(xcrun simctl list devices available -j | python3 -c 'import json,sys; devices=json.load(sys.stdin)["devices"]; candidates=[d for group in devices.values() for d in group if d.get("isAvailable") and "iPhone" in d.get("name", "")]; print(candidates[0]["udid"] if candidates else "")')"
+          if [ -z "$UDID" ]; then
+            echo "No available iPhone simulator found"
+            exit 1
+          fi
+          echo "Using simulator $UDID"
+          xcodebuild test \
+            -project ExeedApp.xcodeproj \
+            -scheme ExeedApp \
+            -configuration Debug \
+            -destination "platform=iOS Simulator,id=$UDID" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            EXEED_EAPP_APP_ID="$EXEED_EAPP_APP_ID" \
+            EXEED_EAPP_SECRET="$EXEED_EAPP_SECRET" \
+            EXEED_TSP_APP_ID="$EXEED_TSP_APP_ID" \
+            EXEED_TSP_SECRET="$EXEED_TSP_SECRET" \
+            EXEED_EAPP_BASE_URL="$EXEED_EAPP_BASE_URL" \
+            EXEED_TSP_BASE_URL="$EXEED_TSP_BASE_URL"
+      - name: Archive unsigned release build for iOS device
+        working-directory: apps/apple
+        env:
+          EXEED_EAPP_APP_ID: ${{ secrets.EXEED_EAPP_APP_ID }}
+          EXEED_EAPP_SECRET: ${{ secrets.EXEED_EAPP_SECRET }}
+          EXEED_TSP_APP_ID: ${{ secrets.EXEED_TSP_APP_ID }}
+          EXEED_TSP_SECRET: ${{ secrets.EXEED_TSP_SECRET }}
+          EXEED_EAPP_BASE_URL: ${{ secrets.EXEED_EAPP_BASE_URL }}
+          EXEED_TSP_BASE_URL: ${{ secrets.EXEED_TSP_BASE_URL }}
+        run: |
+          set -euo pipefail
+          xcodebuild archive \
+            -project ExeedApp.xcodeproj \
+            -scheme ExeedApp \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/ExeedApp.xcarchive \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            EXPANDED_CODE_SIGN_IDENTITY="" \
+            EXEED_EAPP_APP_ID="$EXEED_EAPP_APP_ID" \
+            EXEED_EAPP_SECRET="$EXEED_EAPP_SECRET" \
+            EXEED_TSP_APP_ID="$EXEED_TSP_APP_ID" \
+            EXEED_TSP_SECRET="$EXEED_TSP_SECRET" \
+            EXEED_EAPP_BASE_URL="$EXEED_EAPP_BASE_URL" \
+            EXEED_TSP_BASE_URL="$EXEED_TSP_BASE_URL"
+      - name: Package unsigned IPA
+        working-directory: apps/apple
+        run: |
+          set -euo pipefail
+          VERSION="$(awk -F': ' '/MARKETING_VERSION:/ {print $2; exit}' project.yml)"
+          test -n "$VERSION"
+          mkdir -p dist/Payload
+          cp -R build/ExeedApp.xcarchive/Products/Applications/ExeedApp.app dist/Payload/
+          (cd dist && zip -qry "EXEED-${VERSION}-ios-unsigned.ipa" Payload)
+          (cd dist && sha256sum "EXEED-${VERSION}-ios-unsigned.ipa" > SHA256SUMS-ios.txt)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apple-${{ github.ref_name }}
+          path: apps/apple/dist
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [android, apple]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          pattern: '*-${{ github.ref_name }}'
+          merge-multiple: true
+      - name: Verify downloaded artifacts
+        run: |
+          set -euo pipefail
+          ls -lh dist
+          test -f dist/SHA256SUMS-android.txt
+          test -f dist/SHA256SUMS-ios.txt
+          (cd dist && sha256sum -c SHA256SUMS-android.txt && sha256sum -c SHA256SUMS-ios.txt)
+      - name: Write release notes
+        env:
+          TAG: ${{ github.ref_name }}
+          ANDROID_SIGNED: ${{ needs.android.outputs.signed }}
+        run: |
+          set -euo pipefail
+          if [ "$ANDROID_SIGNED" = "true" ]; then
+            ANDROID_SIGNING_LINE="Android release APK 已使用仓库 Secrets 中的 keystore 签名。"
+          else
+            ANDROID_SIGNING_LINE="仓库未配置 Android 签名 Secrets，APK 为 **unsigned release**；同时附带可直接安装的 debug APK。"
+          fi
+          cat > release-notes.md <<EOF
+          ## EXEED ${TAG}
+
+          v0.2 只读云端接入里程碑的 GitHub Actions 构建产物。
+
+          ### 产物
+
+          - Android：debug APK、release APK（可能为 unsigned）与 SHA-256 校验文件。
+          - Apple：在 macOS runner 上完成 XCTest，并生成 **unsigned IPA**；安装前需要自行重签名。
+          - HarmonyOS：本 Release 不包含 HAP。GitHub 托管 runner 不提供 DevEco / HarmonyOS Command Line Tools，需在本地或提供工具链的 runner 上构建。
+
+          ### 说明
+
+          - ${ANDROID_SIGNING_LINE}
+          - 协议参数默认留空；只有配置了对应的 GitHub Actions Secrets 才会注入构建。未配置时应用默认使用演示数据，云端只读开关需要协议参数和 eApp token。
+          - 自动刷新仅在应用前台运行期间执行；三套主题默认使用“自动”。
+          - 构建日志：${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+          ### 注意
+
+          - unsigned 产物不适用于正式分发。
+          - 如果配置了 Android 签名 Secrets，请同时配置 ANDROID_KEYSTORE_BASE64、ANDROID_KEYSTORE_PASSWORD、ANDROID_KEY_ALIAS 和 ANDROID_KEY_PASSWORD。
+          EOF
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
+            gh release edit "$TAG" --title "EXEED ${TAG}" --notes-file release-notes.md
+          else
+            gh release create "$TAG" dist/* --title "EXEED ${TAG}" --notes-file release-notes.md --verify-tag
+          fi

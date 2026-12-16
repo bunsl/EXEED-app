@@ -1,5 +1,7 @@
 # 星途智控 · EXEED Control
 
+[![Release](https://github.com/bunsl/EXEED-app/actions/workflows/release.yml/badge.svg)](https://github.com/bunsl/EXEED-app/actions/workflows/release.yml)
+
 面向 EXEED 车主的 **Apple / Android / HarmonyOS 原生三端**。本项目不做网页版、PWA、WebView 外壳或后端服务：三端各自使用原生语言、原生界面和系统安全存储，共享一份语言无关的协议契约与合成测试数据。
 
 当前处于 **v0.2 开发中**：v0.1 的三端原生骨架、首页、六个一级导航、演示数据链路和模块预览页已完成；v0.2 已加入三端协议核心、本机凭据导入与系统安全存储、原生网络 Provider、只读数据源切换，以及深色 / 白天 / 自动三套主题和 60 秒自动刷新开关。默认展示演示数据；配置协议参数并导入 eApp token 后可切换到云端只读模式，车控写操作保持关闭。
@@ -52,6 +54,10 @@
 - 三套主题：深色、白天与自动。自动模式在本地时间 06:00–18:00 使用浅色，其余时间使用深色；强调色按电量在青、蓝、琥珀之间切换。配色规则与实测对比度见 [themes.md](docs/themes.md)。
 
 **v0.2 进行中：** 三端已加入协议核心（eApp / TSP 签名、token 规范化与 JWT `exp` 读取）、只读请求/响应客户端（车辆列表、`sdk_token` 换取、车况请求）、本机凭据导入、字段映射、原生 HTTP transport 与只读云端 Provider，以及“演示数据 / 云端只读”数据源切换、加载/错误状态、手动刷新、默认开启且可关闭的 60 秒自动刷新和三套主题。协议参数通过构建环境注入，见 [configuration.md](docs/configuration.md)。Android 现为 32 项单元测试通过，模拟器验证了数据源切换、云端错误态、主题切换/持久化与刷新开关；HarmonyOS 编译与 HAP 构建通过；Apple 测试已添加、待在 macOS 上运行。剩余主要是 Apple / HarmonyOS 运行验证与真实账号联调。
+
+## GitHub Actions 发布
+
+`.github/workflows/release.yml` 在推送到 `main` 时构建验证 Android 与 Apple，在推送 `v*` 标签时发布 GitHub Release。Android 提供 debug APK 与 release APK（配置签名 Secrets 后生成签名包，否则为 unsigned）；Apple 在 macOS runner 上运行 XCTest 并生成 unsigned IPA。HarmonyOS HAP 暂不包含在 GitHub 自动构建中，原因、所需 Secrets 与手动触发方式见 [release.md](docs/release.md)。
 
 ## 架构
 
