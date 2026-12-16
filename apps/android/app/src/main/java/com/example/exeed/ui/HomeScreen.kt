@@ -135,7 +135,7 @@ private fun HeroCard(
             .clip(shape)
             .background(
                 Brush.linearGradient(
-                    colors = listOf(Color(0xFF0E171E), ExeedColors.SurfaceLow),
+                    colors = listOf(ExeedColors.HeroTop, ExeedColors.SurfaceLow),
                 ),
             )
             .border(
@@ -184,7 +184,7 @@ private fun HeroCard(
             }
             val lockTint = when (locked) {
                 true -> ExeedColors.OnAccent
-                false -> Color(0xFF2B1900)
+                false -> ExeedColors.OnWarn
                 null -> ExeedColors.TextMuted
             }
             Box(

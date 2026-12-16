@@ -6,7 +6,11 @@ struct SessionSheet: View {
     @Binding var savedToken: String?
     let mode: DataSourceMode
     let protocolConfigured: Bool
+    let autoRefresh: Bool
+    let themeMode: AppThemeMode
     let onSelectMode: (DataSourceMode) -> Void
+    let onToggleAutoRefresh: (Bool) -> Void
+    let onSelectTheme: (AppThemeMode) -> Void
 
     @Environment(\.dismiss) private var dismiss
     @State private var input = ""
@@ -36,7 +40,7 @@ struct SessionSheet: View {
                         .font(.system(size: 10, weight: .semibold))
                         .tracking(1.1)
                         .foregroundStyle(Theme.textMuted)
-                    Text("连接与凭据")
+                    Text("连接与外观")
                         .font(.system(size: 22, weight: .bold))
                         .foregroundStyle(Theme.textPrimary)
                 }
@@ -67,6 +71,8 @@ struct SessionSheet: View {
                 VStack(alignment: .leading, spacing: 12) {
                     statusCard
                     dataSourceCard
+                    appearanceCard
+                    refreshCard
                     tokenField
 
                     if let message {
@@ -121,7 +127,7 @@ struct SessionSheet: View {
         .presentationDetents([.large])
         .presentationDragIndicator(.visible)
         .presentationBackground(Theme.surfaceLow)
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(Theme.isDark ? .dark : .light)
     }
 
     private var statusCard: some View {
@@ -178,12 +184,12 @@ struct SessionSheet: View {
             }
 
             HStack(spacing: 8) {
-                dataSourceButton(title: "演示数据", selected: mode == .demo, enabled: true) {
+                choiceButton(title: "演示数据", selected: mode == .demo, enabled: true) {
                     onSelectMode(.demo)
                     message = "已切换到演示数据"
                     isError = false
                 }
-                dataSourceButton(title: "云端只读", selected: mode == .cloud, enabled: cloudAvailable) {
+                choiceButton(title: "云端只读", selected: mode == .cloud, enabled: cloudAvailable) {
                     guard cloudAvailable else { return }
                     onSelectMode(.cloud)
                     message = "正在切换到云端只读数据"
@@ -214,7 +220,69 @@ struct SessionSheet: View {
         return "云端只读只读取车况；写操作保持关闭。"
     }
 
-    private func dataSourceButton(
+    private var appearanceCard: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            Text("外观")
+                .font(.system(size: 12.5, weight: .semibold))
+                .foregroundStyle(Theme.textPrimary)
+
+            HStack(spacing: 8) {
+                ForEach(AppThemeMode.allCases, id: \.rawValue) { candidate in
+                    choiceButton(
+                        title: candidate.label,
+                        selected: themeMode == candidate,
+                        enabled: true
+                    ) {
+                        onSelectTheme(candidate)
+                    }
+                }
+            }
+
+            Text("自动模式白天 06:00–18:00 使用浅色，其余时间使用深色；强调色随电量在青、蓝、琥珀之间切换。")
+                .font(.system(size: 10.5))
+                .foregroundStyle(Theme.textMuted)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(13)
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .stroke(Theme.line, lineWidth: 1)
+        )
+    }
+
+    private var refreshCard: some View {
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("自动刷新")
+                    .font(.system(size: 12.5, weight: .semibold))
+                    .foregroundStyle(Theme.textPrimary)
+                Text("云端只读模式下每 60 秒刷新一次")
+                    .font(.system(size: 10.5))
+                    .foregroundStyle(Theme.textMuted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+            Toggle(
+                "",
+                isOn: Binding(
+                    get: { autoRefresh },
+                    set: { onToggleAutoRefresh($0) }
+                )
+            )
+            .labelsHidden()
+            .tint(Theme.accent)
+        }
+        .padding(.horizontal, 13)
+        .padding(.vertical, 10)
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .stroke(Theme.line, lineWidth: 1)
+        )
+    }
+
+    private func choiceButton(
         title: String,
         selected: Bool,
         enabled: Bool,

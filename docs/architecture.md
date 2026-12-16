@@ -126,7 +126,7 @@ export interface VehicleProvider {
 - 视觉语言来自参考原型的深色座舱风格：深空黑背景、青绿 / 蓝色强调、细边卡片、大号等宽数字、底部胶囊导航。
 - 车辆线稿与应用图标是本项目自有资产，源文件在 `design/`；各端使用同一份 PNG。
 - Apple 使用 SF Symbols，Android 使用 Material Icons，HarmonyOS 使用系统 `SymbolGlyph`。
-- v0.1 只实现深色主题；颜色令牌集中在各端主题文件中。白天与“电量 × 时段”自动配色在 v0.2 补齐，三端使用相同规则。
+- v0.1 只实现深色主题；v0.2 已补齐深色 / 白天 / 自动三套主题，三端使用相同令牌与“电量 × 时段”规则，实测对比度见 [themes.md](themes.md)。
 - 三端都显示“演示数据”提示与“只读”说明；未启用模块用里程碑标签和计划列表表达。
 
 ### 3.5 平台工程约定
@@ -147,7 +147,7 @@ export interface VehicleProvider {
 
 三端各自实现同一套只读流程，语义保持一致：
 
-> 当前进展：三端已实现 eApp / TSP 签名、token 规范化、本机凭据导入与系统安全存储、只读客户端、确认字段的规范映射、原生 HTTP transport 与只读云端 Provider，并在 UI 中接入“演示数据 / 云端只读”切换、加载/错误状态与手动刷新。协议参数和 token 齐全时才会发起云端请求。自动轮询、后台刷新与三套主题仍属于后续批次。
+> 当前进展：三端已实现 eApp / TSP 签名、token 规范化、本机凭据导入与系统安全存储、只读客户端、确认字段的规范映射、原生 HTTP transport 与只读云端 Provider，并在 UI 中接入“演示数据 / 云端只读”切换、加载/错误状态、手动刷新、默认开启且可关闭的 60 秒自动刷新和三套主题。协议参数和 token 齐全时才会发起云端请求。后台刷新与真实账号联调尚未验证。
 
 1. **导入 eApp token。** 在 App 的受保护设置流程中粘贴 eApp token；客户端校验格式后保存。参考实现尚无闭环的星途短信登录入口，所以 v0.2 不假设可以自动登录。
 2. **获取车辆。** 按 eApp 签名规则调用车辆列表接口；在本地维护 `vehicleId ↔ VIN` 映射，对外只展示脱敏信息。
@@ -164,7 +164,7 @@ export interface VehicleProvider {
 | Android | Android Keystore AES-256-GCM 密钥加密 token，密文与 IV 写入应用私有 SharedPreferences | 已实现 `AndroidTokenStore`；明文不落盘；`allowBackup=false` 已设置 |
 | HarmonyOS | Asset Store Kit（`@kit.AssetStoreKit`），`DEVICE_FIRST_UNLOCKED` | 已实现 `AssetTokenStore`；不写明文 preferences；日志与错误上报脱敏 |
 
-三端均已交付“凭据与连接”入口：从顶部设置按钮打开，可粘贴 eApp token、校验 JWT 与过期时间、保存到系统安全存储并清除；同一弹层还提供“演示数据 / 云端只读”数据源选择。云端选项在缺少协议参数或 token 时禁用。选择云端后会显示加载态，并在网络、认证或响应异常时显示错误态与“重试 / 打开凭据设置 / 使用演示数据”操作；成功时展示真实映射结果并提供手动刷新。Android 模拟器已验证凭据持久化、数据源切换、协议参数缺失态、云端网络错误态与回退演示数据；HarmonyOS 通过编译与 HAP 构建；Apple 待 macOS 运行验证。
+三端均已交付“连接与外观”入口：从顶部设置按钮打开，可粘贴 eApp token、校验 JWT 与过期时间、保存到系统安全存储并清除；同一弹层还提供“演示数据 / 云端只读”数据源选择、深色 / 白天 / 自动三套外观和自动刷新开关。云端选项在缺少协议参数或 token 时禁用。选择云端后会显示加载态，并在网络、认证或响应异常时显示错误态与“重试 / 打开凭据设置 / 使用演示数据”操作；成功时展示真实映射结果并提供手动刷新。Android 模拟器已验证凭据持久化、数据源切换、协议参数缺失态、云端网络错误态、回退演示数据、主题切换与重启持久化，以及自动刷新开关落盘；HarmonyOS 通过编译与 HAP 构建；Apple 待 macOS 运行验证。
 
 ### 4.2 App 级协议参数
 
@@ -172,7 +172,7 @@ export interface VehicleProvider {
 
 ### 4.3 轮询、新鲜度与错误
 
-- 默认轮询目标 60 秒；用户可关闭自动刷新或手动刷新。
+- 云端模式下前台运行期间每 60 秒自动刷新；用户可关闭自动刷新或手动刷新。应用不运行时不调度后台轮询。
 - `lastSeenAt` 与 `updatedAt` 分开展示；车辆离线、数据陈旧时明确标记，不把接口成功等同于实时数据。
 - 上游超时、认证失败、限流与业务错误映射为稳定错误类型；只对明确的认证错误做一次 token 刷新后重试，不自动重试控制指令。
 - 不支持的网络协议 / 车型能力明确报错或隐藏入口，不静默降级为猜测值。
@@ -224,7 +224,7 @@ export interface VehicleProvider {
 | ADR-003 | v0.1 只读，写操作按动作验证后发布 | 优先建立能力、回执和审计护栏；代价是产品迭代速度较慢 |
 | ADR-004 | 共享 `protocol/` 契约与夹具，各端原生实现 | 保证字段与安全语义一致，同时保留平台原生开发体验；代价是契约变更需要三端同步 |
 | ADR-005 | UI 使用不透明 `vehicleId`，不展示完整 VIN | 降低日志、错误上报和截图中的敏感信息；代价是本地维护映射 |
-| ADR-006 | 主题先交付深色，v0.2 补齐三套主题 | 控制 v0.1 范围；代价是跨端视觉一致性分两步完成 |
+| ADR-006 | 主题先交付深色，v0.2 补齐三套主题 | 已在 v0.2 补齐；规则与实测对比度见 [themes.md](themes.md) |
 | ADR-007 | BLE / 摄像头 / ADAS 暂不纳入首个云端 SDK 版本 | 范围、安全与数据来源都应独立评估；代价是原型中的部分亮点延后 |
 | ADR-008 | 不复制参考仓库源码与资产 | 许可证和来源可追溯；代价是部分实现需要独立重写 |
 
@@ -232,11 +232,12 @@ export interface VehicleProvider {
 
 | 失败模式 / 验证项 | 现状 / 计划 |
 | --- | --- |
-| Android 构建与测试 | 已通过：`assembleDebug`、`testDebugUnitTest`；模拟器安装、首页与功能页切换、截图验证 |
+| Android 构建与测试 | 已通过：`assembleDebug`、32 项 `testDebugUnitTest`；模拟器验证首页、功能页、凭据存储、数据源切换、云端错误态、主题切换/持久化与自动刷新开关 |
 | HarmonyOS 构建 | 已通过：debug `assembleHap`，生成未签名 HAP；尚未运行到模拟器 / 真机 |
 | Apple 构建 | 当前环境没有 Xcode；只能提供工程配置、Swift 源码与 XCTest，需在 macOS 上首次构建验证 |
 | 协议签名与 token 工具 | 三端已实现并共享合成向量；Android JUnit 通过、HarmonyOS 编译通过、Apple XCTest 待 macOS 运行 |
 | 本机凭据导入与存储 | 三端已实现；Android 模拟器验证导入、Keystore 密文落盘、重启读取、清除；HarmonyOS 编译通过；Apple 待 macOS 运行 |
+| 主题与自动刷新 | Android 调色板与对比度测试通过，模拟器验证浅色 / 深色 / 自动与开关持久化；真实 60 秒网络轮询与 Apple / HarmonyOS 运行态待验证 |
 | 真实云端接入 | v0.2 代码与 UI 已接入，需配置协议参数并导入 token；尚未在真实账号上联调 |
 | token 过期 / 无效 | 导入阶段拒绝非 JWT / 无 `exp` / 已过期 token；TSP 认证失败时自动换取一次 `sdk_token` 并重试，仍失败则提示重新导入；eApp token 失效不自动循环 |
 | 数据陈旧或车辆离线 | v0.2 设计：显示上报时间与离线状态，不伪造实时刷新 |
@@ -245,6 +246,6 @@ export interface VehicleProvider {
 测试策略：
 
 - Apple：`ExeedCoreTests` 覆盖演示数据、格式化、签名向量、token 规范化、协议客户端与字段映射；首次在 macOS 构建时补齐 scheme 与模拟器测试验证。
-- Android：JUnit 覆盖演示 provider 的契约字段、时间派生与未知车辆错误，时间 / 数字 / 胎压格式化，签名向量、token 规范化、协议客户端与字段映射；系统安全存储通过模拟器手工验证，Instrumentation 自动化待补。
+- Android：JUnit 覆盖演示 provider 的契约字段、时间派生与未知车辆错误，时间 / 数字 / 胎压格式化，签名向量、token 规范化、协议客户端、字段映射、云端 Provider、transport 与主题解析/对比度；系统安全存储、数据源切换、主题与自动刷新开关通过模拟器手工验证，Instrumentation 自动化待补。
 - HarmonyOS：当前依赖 ArkTS 编译与 HAP 打包；协议工具与 Asset Store 封装已实现，运行测试待加入 Hypium 或等价框架。
 - 三端共同：以 `protocol/fixtures/` 为基准补契约测试；真实账号测试显式 opt-in，不进入默认 CI。

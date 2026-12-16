@@ -1,19 +1,9 @@
 import { FeatureTabData } from '../data/FeatureTabs';
-import {
-  COLOR_ACCENT,
-  COLOR_ACCENT_BORDER,
-  COLOR_ACCENT_SOFT,
-  COLOR_LINE,
-  COLOR_LINE_STRONG,
-  COLOR_NOTICE_BG,
-  COLOR_SURFACE,
-  COLOR_TEXT_FAINT,
-  COLOR_TEXT_MUTED,
-  COLOR_TEXT_PRIMARY
-} from '../theme/Theme';
+import { DARK_THEME, ThemePalette } from '../theme/Theme';
 
 @Component
 export struct FeatureView {
+  @StorageProp('themePalette') palette: ThemePalette = DARK_THEME;
   @Require @Prop tab: FeatureTabData;
   @Require @Prop iconRes: Resource;
 
@@ -24,25 +14,25 @@ export struct FeatureView {
         Row() {
           SymbolGlyph(this.iconRes)
             .fontSize(24)
-            .fontColor([COLOR_ACCENT])
+            .fontColor([this.palette.accent])
         }
         .width(46)
         .height(46)
         .borderRadius(15)
-        .backgroundColor(COLOR_ACCENT_SOFT)
-        .border({ width: 1, color: COLOR_ACCENT_BORDER })
+        .backgroundColor(this.palette.accentSoft)
+        .border({ width: 1, color: this.palette.accentBorder })
         .justifyContent(FlexAlign.Center)
 
         Column({ space: 2 }) {
           Text(this.tab.eyebrow)
             .fontSize(10)
             .fontWeight(FontWeight.Medium)
-            .fontColor(COLOR_TEXT_MUTED)
+            .fontColor(this.palette.textMuted)
             .letterSpacing(1)
           Text(this.tab.title)
             .fontSize(24)
             .fontWeight(FontWeight.Bold)
-            .fontColor(COLOR_TEXT_PRIMARY)
+            .fontColor(this.palette.textPrimary)
         }
         .alignItems(HorizontalAlign.Start)
         .margin({ left: 12 })
@@ -51,10 +41,10 @@ export struct FeatureView {
         Text(this.tab.phase)
           .fontSize(9.5)
           .fontFamily('monospace')
-          .fontColor(COLOR_ACCENT)
+          .fontColor(this.palette.accent)
           .padding({ left: 8, right: 8, top: 4, bottom: 4 })
-          .backgroundColor(COLOR_ACCENT_SOFT)
-          .border({ width: 1, color: COLOR_ACCENT_BORDER })
+          .backgroundColor(this.palette.accentSoft)
+          .border({ width: 1, color: this.palette.accentBorder })
           .borderRadius(100)
           .maxLines(1)
       }
@@ -63,15 +53,15 @@ export struct FeatureView {
 
       Text(this.tab.description)
         .fontSize(12.5)
-        .fontColor(COLOR_TEXT_MUTED)
+        .fontColor(this.palette.textMuted)
         .lineHeight(21)
         .margin({ top: 14 })
     }
     .width('100%')
     .padding(18)
     .borderRadius(24)
-    .backgroundColor(COLOR_SURFACE)
-    .border({ width: 1, color: COLOR_LINE })
+    .backgroundColor(this.palette.surface)
+    .border({ width: 1, color: this.palette.line })
     .alignItems(HorizontalAlign.Start)
   }
 
@@ -83,21 +73,21 @@ export struct FeatureView {
           Text('ROADMAP')
             .fontSize(10)
             .fontWeight(FontWeight.Medium)
-            .fontColor(COLOR_TEXT_MUTED)
+            .fontColor(this.palette.textMuted)
             .letterSpacing(1)
           Text('计划能力')
             .fontSize(15)
             .fontWeight(FontWeight.Medium)
-            .fontColor(COLOR_TEXT_PRIMARY)
+            .fontColor(this.palette.textPrimary)
         }
         .alignItems(HorizontalAlign.Start)
         .layoutWeight(1)
 
         Text('尚未启用')
           .fontSize(10)
-          .fontColor(COLOR_TEXT_MUTED)
+          .fontColor(this.palette.textMuted)
           .padding({ left: 8, right: 8, top: 3, bottom: 3 })
-          .border({ width: 1, color: COLOR_LINE_STRONG })
+          .border({ width: 1, color: this.palette.lineStrong })
           .borderRadius(100)
       }
       .width('100%')
@@ -107,16 +97,16 @@ export struct FeatureView {
         Column() {
           if (index > 0) {
             Divider()
-              .color(COLOR_LINE)
+              .color(this.palette.line)
           }
           Row({ space: 10 }) {
             SymbolGlyph($r('sys.symbol.ohos_circle'))
               .fontSize(16)
-              .fontColor([COLOR_TEXT_FAINT])
+              .fontColor([this.palette.textFaint])
               .margin({ top: 2 })
             Text(item)
               .fontSize(12)
-              .fontColor(COLOR_TEXT_MUTED)
+              .fontColor(this.palette.textMuted)
               .lineHeight(19)
               .layoutWeight(1)
           }
@@ -130,8 +120,8 @@ export struct FeatureView {
     .width('100%')
     .padding({ left: 16, right: 16, top: 15, bottom: 15 })
     .borderRadius(18)
-    .backgroundColor(COLOR_SURFACE)
-    .border({ width: 1, color: COLOR_LINE })
+    .backgroundColor(this.palette.surface)
+    .border({ width: 1, color: this.palette.line })
     .alignItems(HorizontalAlign.Start)
   }
 
@@ -140,19 +130,19 @@ export struct FeatureView {
     Row({ space: 8 }) {
       SymbolGlyph($r('sys.symbol.info_circle'))
         .fontSize(16)
-        .fontColor([COLOR_ACCENT])
+        .fontColor([this.palette.accent])
         .margin({ top: 1 })
       Text('当前阶段只接通只读演示数据。写操作与未验证能力不会出现在可用入口里。')
         .fontSize(11)
-        .fontColor(COLOR_TEXT_MUTED)
+        .fontColor(this.palette.textMuted)
         .lineHeight(17)
         .layoutWeight(1)
     }
     .width('100%')
     .padding(12)
     .borderRadius(14)
-    .backgroundColor(COLOR_NOTICE_BG)
-    .border({ width: 1, color: COLOR_ACCENT_BORDER })
+    .backgroundColor(this.palette.noticeBg)
+    .border({ width: 1, color: this.palette.accentBorder })
     .alignItems(VerticalAlign.Top)
   }
 

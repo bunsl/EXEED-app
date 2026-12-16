@@ -12,6 +12,7 @@ SwiftUI client for iPhone and iPad, iOS 17+.
 - v0.2 第四批：`ExeedCore/Data/CloudMapper.swift` 与 `CloudMapperTests`；规范模型改为可空字段，未确认字段保持为空。
 - v0.2 第五批：`URLSessionProtocolTransport`、`ExeedCloudVehicleProvider`、`ExeedProtocolConfigLoader`；协议参数由 build settings 写入 `Info.plist`，缺失时禁用云端模式。
 - v0.2 第六批：SwiftUI 数据源切换、加载/错误/重试/回退演示与手动刷新；`CloudStateView` 与凭据弹层的数据源卡片。
+- v0.2 第七批：`ThemeState.shared` 三套主题、`@Observable` 令牌、自动刷新开关；移除 Info.plist 强制 Dark，由主题驱动 `preferredColorScheme`。
 - 没有真实云端请求；bundle id 使用 `com.example.exeed` 占位，正式签名前替换为自有标识。
 
 ## 工具链
@@ -71,8 +72,8 @@ apps/apple/
 
 ## 下一步
 
-1. 在 `ExeedCore` 内增加只读 EXEED 云端客户端，补齐请求构造、响应解析、`sdk_token` 刷新与字段映射，沿用 `VehicleProvider` 契约。
-2. 接入自动轮询、关闭自动刷新与日志脱敏；首次在 macOS 上验证 Keychain、凭据弹层、数据源切换和 XCTest。
-3. v0.2 增加三套主题（深色 / 白天 / 自动配色）和 Widget 等系统能力的可行性评估。
+1. 首次在 macOS 上运行 `xcodegen`、构建与 XCTest，验证 Keychain、凭据弹层、主题观察、数据源切换、自动刷新任务与网络错误态。
+2. 接入日志脱敏并完成真实账号（opt-in）联调；确认 `@Observable ThemeState` 的跨视图刷新和 `.preferredColorScheme` 切换。
+3. 评估 Widget 等系统能力；三套主题与 [docs/themes.md](../../docs/themes.md) 规则保持一致。
 
 协议参数配置步骤见 [docs/configuration.md](../../docs/configuration.md)。

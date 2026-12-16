@@ -67,10 +67,13 @@ import com.example.exeed.protocol.ProtocolErrorKind
 import com.example.exeed.protocol.ProtocolException
 import com.example.exeed.protocol.UrlConnectionProtocolTransport
 import com.example.exeed.security.AndroidTokenStore
+import com.example.exeed.ui.theme.AppThemeMode
 import com.example.exeed.ui.theme.ExeedColors
+import com.example.exeed.ui.theme.ExeedThemeState
 import com.example.exeed.util.relativeTime
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 
 data class NavTab(
     val label: String,
@@ -164,6 +167,10 @@ fun ExeedApp() {
     val dataSourcePreferences = remember { DataSourcePreferences(context) }
     val protocolConfig = remember { ProtocolConfigs.fromBuildConfig() }
     val protocolConfigured = remember { ProtocolConfigs.isConfigured(protocolConfig) }
+    var autoRefresh by remember { mutableStateOf(dataSourcePreferences.autoRefresh) }
+    var themeMode by remember {
+        mutableStateOf(AppThemeMode.fromStorage(dataSourcePreferences.themeMode))
+    }
     var savedToken by remember { mutableStateOf(tokenStore.loadToken()) }
     var mode by remember {
         mutableStateOf(
@@ -227,7 +234,29 @@ fun ExeedApp() {
         }
     }
 
+    LaunchedEffect(mode, autoRefresh) {
+        if (mode == DataSourceMode.CLOUD && autoRefresh) {
+            while (true) {
+                delay(60_000)
+                refreshNonce++
+            }
+        }
+    }
+
     val activeContent = if (mode == DataSourceMode.DEMO) demoContent else cloudContent
+
+    LaunchedEffect(themeMode) {
+        ExeedThemeState.mode = themeMode
+    }
+    LaunchedEffect(activeContent?.second?.battery?.soc) {
+        ExeedThemeState.batterySoc = activeContent?.second?.battery?.soc
+    }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(60_000)
+            ExeedThemeState.refreshMinute()
+        }
+    }
 
     Box(Modifier.fillMaxSize()) {
         if (activeContent != null) {
@@ -261,6 +290,8 @@ fun ExeedApp() {
                 savedToken = savedToken,
                 mode = mode,
                 protocolConfigured = protocolConfigured,
+                autoRefresh = autoRefresh,
+                themeMode = themeMode,
                 onSelectMode = { nextMode ->
                     if (nextMode == DataSourceMode.CLOUD) {
                         if (savedToken != null && protocolConfigured) {
@@ -271,6 +302,14 @@ fun ExeedApp() {
                         mode = DataSourceMode.DEMO
                         dataSourcePreferences.mode = DataSourceMode.DEMO
                     }
+                },
+                onToggleAutoRefresh = { enabled ->
+                    autoRefresh = enabled
+                    dataSourcePreferences.autoRefresh = enabled
+                },
+                onSelectTheme = { nextMode ->
+                    themeMode = nextMode
+                    dataSourcePreferences.themeMode = nextMode.storageValue
                 },
                 onSave = { token ->
                     tokenStore.saveToken(token)

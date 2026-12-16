@@ -23,9 +23,23 @@ class DataSourcePreferences(context: Context) {
                 .apply()
         }
 
+    var autoRefresh: Boolean
+        get() = preferences.getBoolean(KEY_AUTO_REFRESH, true)
+        set(value) {
+            preferences.edit().putBoolean(KEY_AUTO_REFRESH, value).apply()
+        }
+
+    var themeMode: String
+        get() = preferences.getString(KEY_THEME_MODE, "auto") ?: "auto"
+        set(value) {
+            preferences.edit().putString(KEY_THEME_MODE, value).apply()
+        }
+
     private companion object {
         const val PREFERENCES_NAME = "exeed.data_source"
         const val KEY_MODE = "mode"
+        const val KEY_AUTO_REFRESH = "auto_refresh"
+        const val KEY_THEME_MODE = "theme_mode"
         const val MODE_DEMO = "demo"
         const val MODE_CLOUD = "cloud"
     }

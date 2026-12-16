@@ -81,7 +81,7 @@ v0.2 第一版映射表见 [field-mapping.md](field-mapping.md)：只映射 `con
 - 错误分类：`configuration`、`auth`、`api`、`http`、`invalidResponse`；认证失败与业务错误分开，错误信息不回显 token 或请求头。
 - 共享请求向量：`protocol/vectors/request-vectors.json`；共享响应包：`protocol/fixtures/cloud-responses.json`。全部使用合成 appId、secret、token、VIN 与数据。
 
-当前尚未接入实际 HTTP transport、`sdk_token` 缓存或 UI；三端 `VehicleProvider` 仍返回演示数据。
+三端已接入实际 HTTP transport、`sdk_token` 内存缓存与只读 UI；演示数据仍保留为默认数据源，真实账号联调尚未完成。
 
 | 平台 | 客户端实现 | 测试 |
 | --- | --- | --- |
@@ -89,7 +89,7 @@ v0.2 第一版映射表见 [field-mapping.md](field-mapping.md)：只映射 `con
 | Android | `apps/android/app/src/main/java/com/example/exeed/protocol/ProtocolTypes.kt`、`ExeedCloudClient.kt`、`SystemProtocolEnvironment.kt` | `app/src/test/java/com/example/exeed/ExeedCloudClientTest.kt`，读取共享夹具，JUnit 通过 |
 | HarmonyOS | `apps/harmony/entry/src/main/ets/protocol/ProtocolTypes.ets`、`ExeedCloudClient.ets`、`SystemProtocolEnvironment.ets` | 随 ArkTS 编译与 HAP 构建验证 |
 
-当前三端已实现原生 HTTP transport、`ExeedCloudVehicleProvider`（内存 `sdk_token` 缓存、到期前刷新、TSP 认证失败重试一次）以及 UI“演示数据 / 云端只读”切换、加载/错误态与手动刷新；自动轮询与三套主题属于后续批次。
+当前三端已实现原生 HTTP transport、`ExeedCloudVehicleProvider`（内存 `sdk_token` 缓存、到期前刷新、TSP 认证失败重试一次）以及 UI“演示数据 / 云端只读”切换、加载/错误态、手动刷新、前台 60 秒自动刷新和三套主题；后台刷新与运行环境验证仍待补齐。
 
 签名向量使用测试专用 appId / secret，例如 `test-eapp-secret`、`test-tsp-secret`，不代表任何真实服务配置。向量与三端测试位置：
 
@@ -101,9 +101,9 @@ v0.2 第一版映射表见 [field-mapping.md](field-mapping.md)：只映射 `con
 
 ## v0.2 还需要补充的内容
 
-1. 默认 60 秒自动轮询、关闭自动刷新与后台刷新策略。
-2. 深色 / 白天 / 自动配色三套主题在三端对齐。
-3. Apple 与 HarmonyOS 运行验证、真实账号联调；继续扩充已确认字段映射。
+1. 后台刷新与生命周期策略。
+2. Apple 与 HarmonyOS 运行验证、真实账号联调；继续扩充已确认字段映射。
+3. 日志脱敏与抓包验证的自动化检查。
 
 ## 安全规则
 

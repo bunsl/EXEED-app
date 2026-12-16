@@ -43,7 +43,7 @@ fun ReadOnlyNotice() {
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(Color(0xFF0A1318))
+            .background(ExeedColors.NoticeBg)
             .border(1.dp, ExeedColors.Accent.copy(alpha = 0.18f), shape)
             .padding(12.dp),
         verticalAlignment = Alignment.Top,

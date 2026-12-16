@@ -2,13 +2,13 @@
 
 面向 EXEED 车主的 **Apple / Android / HarmonyOS 原生三端**。本项目不做网页版、PWA、WebView 外壳或后端服务：三端各自使用原生语言、原生界面和系统安全存储，共享一份语言无关的协议契约与合成测试数据。
 
-当前处于 **v0.2 开发中**：v0.1 的三端原生骨架、深色首页、六个一级导航、演示数据链路和模块预览页已完成；v0.2 已加入三端协议核心、本机凭据导入与系统安全存储、原生网络 Provider 和只读数据源切换。默认展示演示数据；配置协议参数并导入 eApp token 后可切换到云端只读模式，车控写操作保持关闭。
+当前处于 **v0.2 开发中**：v0.1 的三端原生骨架、首页、六个一级导航、演示数据链路和模块预览页已完成；v0.2 已加入三端协议核心、本机凭据导入与系统安全存储、原生网络 Provider、只读数据源切换，以及深色 / 白天 / 自动三套主题和 60 秒自动刷新开关。默认展示演示数据；配置协议参数并导入 eApp token 后可切换到云端只读模式，车控写操作保持关闭。
 
 > 非官方项目，与奇瑞、星途、雄狮无隶属关系。仅用于本人车辆或已获授权的账号。
 
-| Android · 首页（演示数据） | Android · 控车规划页 | Android · 凭据导入（v0.2） |
-| --- | --- | --- |
-| <img src="docs/images/android-home-v0.1.webp" width="280" alt="Android 模拟器截图：深色首页、车辆线稿、续航与状态摘要" /> | <img src="docs/images/android-control-v0.1.webp" width="280" alt="Android 模拟器截图：控车模块路线图与未启用状态" /> | <img src="docs/images/android-credentials-v0.2.webp" width="280" alt="Android 模拟器截图：连接与凭据底部弹层，显示 token 已保存到系统安全存储" /> |
+| Android · 首页（演示数据） | Android · 控车规划页 | Android · 外观与数据源（v0.2） | Android · 自动主题白天（v0.2） |
+| --- | --- | --- | --- |
+| <img src="docs/images/android-home-v0.1.webp" width="260" alt="Android 模拟器截图：深色首页、车辆线稿、续航与状态摘要" /> | <img src="docs/images/android-control-v0.1.webp" width="260" alt="Android 模拟器截图：控车模块路线图与未启用状态" /> | <img src="docs/images/android-credentials-v0.2.webp" width="260" alt="Android 模拟器截图：连接与外观弹层，显示数据源、外观与自动刷新设置" /> | <img src="docs/images/android-light-v0.2.webp" width="260" alt="Android 模拟器截图：自动模式在白天渲染浅色主题首页" /> |
 
 以上是 Android 模拟器实拍；Apple 与 HarmonyOS 的视觉和交互按同一套设计语言实现，当前环境没有生成它们的截图。
 
@@ -49,9 +49,9 @@
 - 六个一级导航：首页、控车、充电、报告、钥匙、安防；后五个页面显示里程碑与计划能力，不存在可点击的假车控。
 - Android 与 HarmonyOS 已声明网络权限；只有在用户配置协议参数、导入 token 并选择“云端只读”后才会发起请求，默认仍为演示数据。仓库不包含真实账号、VIN、位置、token 或协议参数，用户导入的 token 只保存在系统安全存储。
 - 包标识暂用 `com.example.exeed`；正式签名与发布前需要替换。
-- 仅实现深色主题；白天与“电量 × 时段”自动配色在 v0.2 补齐到三端。
+- 三套主题：深色、白天与自动。自动模式在本地时间 06:00–18:00 使用浅色，其余时间使用深色；强调色按电量在青、蓝、琥珀之间切换。配色规则与实测对比度见 [themes.md](docs/themes.md)。
 
-**v0.2 进行中：** 三端已加入协议核心（eApp / TSP 签名、token 规范化与 JWT `exp` 读取）、只读请求/响应客户端（车辆列表、`sdk_token` 换取、车况请求）、本机凭据导入、字段映射、原生 HTTP transport 与只读云端 Provider，以及“演示数据 / 云端只读”数据源切换、加载/错误状态和手动刷新。协议参数通过构建环境注入，见 [configuration.md](docs/configuration.md)。Android 单元测试（协议、凭据、映射、Provider、transport）通过，模拟器验证了数据源切换、云端错误态与回退演示数据；HarmonyOS 编译与 HAP 构建通过；Apple 测试已添加、待在 macOS 上运行。自动轮询与三套主题尚未接入。
+**v0.2 进行中：** 三端已加入协议核心（eApp / TSP 签名、token 规范化与 JWT `exp` 读取）、只读请求/响应客户端（车辆列表、`sdk_token` 换取、车况请求）、本机凭据导入、字段映射、原生 HTTP transport 与只读云端 Provider，以及“演示数据 / 云端只读”数据源切换、加载/错误状态、手动刷新、默认开启且可关闭的 60 秒自动刷新和三套主题。协议参数通过构建环境注入，见 [configuration.md](docs/configuration.md)。Android 现为 32 项单元测试通过，模拟器验证了数据源切换、云端错误态、主题切换/持久化与刷新开关；HarmonyOS 编译与 HAP 构建通过；Apple 测试已添加、待在 macOS 上运行。剩余主要是 Apple / HarmonyOS 运行验证与真实账号联调。
 
 ## 架构
 

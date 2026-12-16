@@ -35,8 +35,6 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
-	<key>UIUserInterfaceStyle</key>
-	<string>Dark</string>
 	<key>ExeedEAppAppId</key>
 	<string>$(EXEED_EAPP_APP_ID)</string>
 	<key>ExeedEAppSecret</key>

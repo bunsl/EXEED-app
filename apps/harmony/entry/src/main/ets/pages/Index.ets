@@ -14,20 +14,7 @@ import {
 } from '../protocol/ProtocolTypes';
 import { HttpProtocolTransport } from '../protocol/HttpProtocolTransport';
 import { AssetTokenStore } from '../security/AssetTokenStore';
-import {
-  COLOR_ACCENT,
-  COLOR_ACCENT_BORDER,
-  COLOR_ACCENT_SOFT,
-  COLOR_BACKGROUND,
-  COLOR_LINE,
-  COLOR_LINE_STRONG,
-  COLOR_ON_ACCENT,
-  COLOR_SURFACE,
-  COLOR_TEXT_FAINT,
-  COLOR_TEXT_MUTED,
-  COLOR_TEXT_PRIMARY,
-  COLOR_TRANSPARENT
-} from '../theme/Theme';
+import { AppThemeMode, DARK_THEME, ThemePalette, currentMinuteOfDay, resolveThemePalette, themeModeFromStorage } from '../theme/Theme';
 import { relativeTime } from '../util/Format';
 import { FeatureView } from '../views/FeatureView';
 import { HomeView } from '../views/HomeView';
@@ -46,6 +33,7 @@ const TAB_ICONS: Resource[] = [
 @Entry
 @Component
 struct Index {
+  @StorageProp('themePalette') palette: ThemePalette = DARK_THEME;
   @State activeTab: number = 0;
   @State savedToken: string = '';
   @State showSessionSheet: boolean = false;
@@ -56,11 +44,16 @@ struct Index {
   @State cloudLoading: boolean = false;
   @State cloudError: string = '';
   @State cloudReady: boolean = false;
+  @State autoRefresh: boolean = true;
+  @State themeMode: AppThemeMode = AppThemeMode.AUTO;
   private readonly tokenStore: AssetTokenStore = new AssetTokenStore();
   private dataSourcePreferences: DataSourcePreferences | null = null;
   private protocolConfig: ExeedProtocolConfig | null = null;
+  private pollTimer: number = -1;
+  private themeTimer: number = -1;
 
   aboutToAppear(): void {
+    this.startThemeTimer();
     this.initialize();
   }
 
@@ -72,6 +65,11 @@ struct Index {
     return false;
   }
 
+  aboutToDisappear(): void {
+    this.stopPolling();
+    this.stopThemeTimer();
+  }
+
   private async initialize(): Promise<void> {
     const context = getContext(this) as common.UIAbilityContext;
     this.dataSourcePreferences = new DataSourcePreferences(context);
@@ -79,6 +77,9 @@ struct Index {
     this.savedToken = token !== null ? token : '';
     this.protocolConfig = ProtocolConfigLoader.load(context);
     this.protocolConfigured = this.protocolConfig !== null;
+    this.autoRefresh = this.dataSourcePreferences.getAutoRefresh();
+    this.themeMode = themeModeFromStorage(this.dataSourcePreferences.getThemeMode());
+    this.applyThemePalette();
 
     let stored: DataSourceMode = this.dataSourcePreferences.getMode();
     if (stored === DataSourceMode.CLOUD &&
@@ -89,6 +90,7 @@ struct Index {
     if (stored === DataSourceMode.CLOUD) {
       this.activeMode = DataSourceMode.CLOUD;
       await this.loadCloud();
+      this.startPolling();
     } else {
       this.activeMode = DataSourceMode.DEMO;
       this.applyDemoContent();
@@ -101,6 +103,31 @@ struct Index {
     this.cloudLoading = false;
     this.cloudError = '';
     this.cloudReady = false;
+    this.applyThemePalette();
+  }
+
+  private applyThemePalette(): void {
+    const soc: number | undefined = this.status.battery.soc;
+    const palette: ThemePalette = resolveThemePalette(
+      this.themeMode,
+      soc === undefined ? null : soc,
+      currentMinuteOfDay()
+    );
+    AppStorage.setOrCreate('themePalette', palette);
+  }
+
+  private startThemeTimer(): void {
+    this.stopThemeTimer();
+    this.themeTimer = setInterval(() => {
+      this.applyThemePalette();
+    }, 60000);
+  }
+
+  private stopThemeTimer(): void {
+    if (this.themeTimer !== -1) {
+      clearInterval(this.themeTimer);
+      this.themeTimer = -1;
+    }
   }
 
   private selectMode(mode: DataSourceMode): void {
@@ -113,12 +140,33 @@ struct Index {
         this.dataSourcePreferences.setMode(DataSourceMode.CLOUD);
       }
       this.loadCloud();
+      this.startPolling();
     } else {
       this.activeMode = DataSourceMode.DEMO;
       if (this.dataSourcePreferences !== null) {
         this.dataSourcePreferences.setMode(DataSourceMode.DEMO);
       }
       this.applyDemoContent();
+      this.stopPolling();
+    }
+  }
+
+  private startPolling(): void {
+    this.stopPolling();
+    if (this.activeMode !== DataSourceMode.CLOUD || !this.autoRefresh) {
+      return;
+    }
+    this.pollTimer = setInterval(() => {
+      if (this.activeMode === DataSourceMode.CLOUD && this.autoRefresh && !this.cloudLoading) {
+        this.loadCloud();
+      }
+    }, 60000);
+  }
+
+  private stopPolling(): void {
+    if (this.pollTimer !== -1) {
+      clearInterval(this.pollTimer);
+      this.pollTimer = -1;
     }
   }
 
@@ -153,6 +201,7 @@ struct Index {
       this.vehicle = summary;
       this.status = mapped;
       this.cloudReady = true;
+      this.applyThemePalette();
     } catch (error) {
       this.cloudError = this.cloudErrorMessage(error as Object);
     } finally {
@@ -202,37 +251,37 @@ struct Index {
             .fontSize(20)
             .fontWeight(FontWeight.Bold)
             .fontFamily('monospace')
-            .fontColor(COLOR_ACCENT)
+            .fontColor(this.palette.accent)
         }
         .width(38)
         .height(38)
         .borderRadius(13)
-        .backgroundColor(COLOR_SURFACE)
-        .border({ width: 1, color: COLOR_ACCENT_BORDER })
+        .backgroundColor(this.palette.surface)
+        .border({ width: 1, color: this.palette.accentBorder })
         .justifyContent(FlexAlign.Center)
 
         Column({ space: 2 }) {
           Text(this.vehicle.series !== undefined ? this.vehicle.series : 'EXEED 车辆')
             .fontSize(16)
             .fontWeight(FontWeight.Medium)
-            .fontColor(COLOR_TEXT_PRIMARY)
+            .fontColor(this.palette.textPrimary)
             .maxLines(1)
           Row({ space: 6 }) {
             Row()
               .width(6)
               .height(6)
               .borderRadius(3)
-              .backgroundColor(this.status.online === true ? COLOR_ACCENT : COLOR_TEXT_FAINT)
+              .backgroundColor(this.status.online === true ? this.palette.accent : this.palette.textFaint)
             Text(this.statusText())
               .fontSize(11.5)
-              .fontColor(COLOR_TEXT_MUTED)
+              .fontColor(this.palette.textMuted)
               .maxLines(1)
             if (this.status.sample) {
               Text('演示')
                 .fontSize(9.5)
-                .fontColor(COLOR_TEXT_MUTED)
+                .fontColor(this.palette.textMuted)
                 .padding({ left: 6, right: 6, top: 1, bottom: 1 })
-                .border({ width: 1, color: COLOR_LINE_STRONG })
+                .border({ width: 1, color: this.palette.lineStrong })
                 .borderRadius(100)
                 .maxLines(1)
             }
@@ -246,13 +295,13 @@ struct Index {
           Row() {
             SymbolGlyph($r('sys.symbol.arrow_clockwise'))
               .fontSize(19)
-              .fontColor([COLOR_TEXT_MUTED])
+              .fontColor([this.palette.textMuted])
           }
           .width(38)
           .height(38)
           .borderRadius(13)
-          .backgroundColor(COLOR_SURFACE)
-          .border({ width: 1, color: COLOR_LINE })
+          .backgroundColor(this.palette.surface)
+          .border({ width: 1, color: this.palette.line })
           .justifyContent(FlexAlign.Center)
           .margin({ right: 8 })
           .onClick(() => {
@@ -263,13 +312,13 @@ struct Index {
         Row() {
           SymbolGlyph($r('sys.symbol.gearshape_fill'))
             .fontSize(19)
-            .fontColor([COLOR_TEXT_MUTED])
+            .fontColor([this.palette.textMuted])
         }
         .width(38)
         .height(38)
         .borderRadius(13)
-        .backgroundColor(COLOR_SURFACE)
-        .border({ width: 1, color: COLOR_LINE })
+        .backgroundColor(this.palette.surface)
+        .border({ width: 1, color: this.palette.line })
         .justifyContent(FlexAlign.Center)
         .onClick(() => {
           this.showSessionSheet = true;
@@ -280,34 +329,34 @@ struct Index {
       .alignItems(VerticalAlign.Center)
 
       Divider()
-        .color(COLOR_LINE)
+        .color(this.palette.line)
     }
     .width('100%')
-    .backgroundColor(COLOR_BACKGROUND)
+    .backgroundColor(this.palette.background)
   }
 
   @Builder
   bottomBar() {
     Column() {
       Divider()
-        .color(COLOR_LINE)
+        .color(this.palette.line)
 
       Row() {
         ForEach(TAB_LABELS, (label: string, index: number) => {
           Column({ space: 3 }) {
             SymbolGlyph(TAB_ICONS[index])
               .fontSize(20)
-              .fontColor([this.activeTab === index ? COLOR_ACCENT : COLOR_TEXT_FAINT])
+              .fontColor([this.activeTab === index ? this.palette.accent : this.palette.textFaint])
             Text(label)
               .fontSize(10)
               .fontWeight(this.activeTab === index ? FontWeight.Medium : FontWeight.Regular)
-              .fontColor(this.activeTab === index ? COLOR_ACCENT : COLOR_TEXT_FAINT)
+              .fontColor(this.activeTab === index ? this.palette.accent : this.palette.textFaint)
               .maxLines(1)
           }
           .layoutWeight(1)
           .padding({ top: 7, bottom: 7 })
           .borderRadius(16)
-          .backgroundColor(this.activeTab === index ? COLOR_ACCENT_SOFT : COLOR_TRANSPARENT)
+          .backgroundColor(this.activeTab === index ? this.palette.accentSoft : this.palette.transparent)
           .onClick(() => {
             this.activeTab = index;
           })
@@ -317,8 +366,8 @@ struct Index {
       .padding(4)
       .margin({ left: 9, right: 9, top: 8, bottom: 8 })
       .borderRadius(22)
-      .backgroundColor(COLOR_SURFACE)
-      .border({ width: 1, color: COLOR_LINE_STRONG })
+      .backgroundColor(this.palette.surface)
+      .border({ width: 1, color: this.palette.lineStrong })
     }
     .width('100%')
     .padding({ bottom: 8 })
@@ -329,9 +378,9 @@ struct Index {
     Button(text, { type: ButtonType.Normal })
       .fontSize(12.5)
       .fontWeight(FontWeight.Medium)
-      .fontColor(primary ? COLOR_ON_ACCENT : COLOR_TEXT_PRIMARY)
-      .backgroundColor(primary ? COLOR_ACCENT : COLOR_SURFACE)
-      .border({ width: 1, color: primary ? COLOR_ACCENT : COLOR_LINE_STRONG })
+      .fontColor(primary ? this.palette.onAccent : this.palette.textPrimary)
+      .backgroundColor(primary ? this.palette.accent : this.palette.surface)
+      .border({ width: 1, color: primary ? this.palette.accent : this.palette.lineStrong })
       .borderRadius(14)
       .height(46)
       .width('100%')
@@ -348,19 +397,19 @@ struct Index {
           .fontSize(20)
           .fontWeight(FontWeight.Bold)
           .fontFamily('monospace')
-          .fontColor(COLOR_ACCENT)
+          .fontColor(this.palette.accent)
       }
       .width(38)
       .height(38)
       .borderRadius(13)
-      .backgroundColor(COLOR_SURFACE)
-      .border({ width: 1, color: COLOR_ACCENT_BORDER })
+      .backgroundColor(this.palette.surface)
+      .border({ width: 1, color: this.palette.accentBorder })
       .justifyContent(FlexAlign.Center)
 
       Text(this.cloudLoading || this.cloudError.length === 0 ? '正在读取云端车况' : '云端只读数据未加载')
         .fontSize(20)
         .fontWeight(FontWeight.Bold)
-        .fontColor(COLOR_TEXT_PRIMARY)
+        .fontColor(this.palette.textPrimary)
         .textAlign(TextAlign.Center)
         .margin({ top: 6 })
 
@@ -369,7 +418,7 @@ struct Index {
         : this.cloudError)
         .fontSize(12.5)
         .lineHeight(19)
-        .fontColor(COLOR_TEXT_MUTED)
+        .fontColor(this.palette.textMuted)
         .textAlign(TextAlign.Center)
         .width('100%')
 
@@ -377,7 +426,7 @@ struct Index {
         LoadingProgress()
           .width(28)
           .height(28)
-          .color(COLOR_ACCENT)
+          .color(this.palette.accent)
           .margin({ top: 8 })
       } else {
         Column({ space: 10 }) {
@@ -400,7 +449,7 @@ struct Index {
     .padding({ left: 28, right: 28 })
     .justifyContent(FlexAlign.Center)
     .alignItems(HorizontalAlign.Center)
-    .backgroundColor(COLOR_BACKGROUND)
+    .backgroundColor(this.palette.background)
   }
 
   build() {
@@ -431,7 +480,7 @@ struct Index {
         }
         .width('100%')
         .height('100%')
-        .backgroundColor(COLOR_BACKGROUND)
+        .backgroundColor(this.palette.background)
       } else {
         this.cloudStateView()
       }
@@ -446,6 +495,22 @@ struct Index {
           },
           onSelectMode: (mode: DataSourceMode) => {
             this.selectMode(mode);
+          },
+          autoRefresh: this.autoRefresh,
+          onToggleAutoRefresh: (enabled: boolean) => {
+            this.autoRefresh = enabled;
+            if (this.dataSourcePreferences !== null) {
+              this.dataSourcePreferences.setAutoRefresh(enabled);
+            }
+            this.startPolling();
+          },
+          themeMode: this.themeMode,
+          onSelectTheme: (mode: AppThemeMode) => {
+            this.themeMode = mode;
+            if (this.dataSourcePreferences !== null) {
+              this.dataSourcePreferences.setThemeMode(mode);
+            }
+            this.applyThemePalette();
           },
           onSaved: (token: string) => {
             this.savedToken = token;

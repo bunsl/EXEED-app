@@ -13,6 +13,7 @@ Kotlin + Jetpack Compose client for Android 8.0+ (API 26+).
 - v0.2 第四批：`data/CloudMapper.kt` 把确认字段映射到可空规范模型；未确认字段（车窗、充电枪、哨兵等）保持为空，VIN 使用不可逆标识与尾号。
 - v0.2 第五批：`UrlConnectionProtocolTransport`、`ExeedCloudVehicleProvider` 与 `ProtocolConfigs`；协议参数由环境变量写入 `BuildConfig`，Provider 负责 `sdk_token` 缓存/刷新和认证失败重试一次。
 - v0.2 第六批：数据源切换到“云端只读”，加入加载/错误/重试/回退演示与手动刷新；Manifest 声明 `INTERNET`，仍仅在配置与 token 齐全且用户选择云端后请求网络。
+- v0.2 第七批：深色 / 白天 / 自动三套主题、系统栏明暗同步、外观与自动刷新设置；云端模式前台每 60 秒自动刷新，可关闭；主题解析与对比度单元测试共 5 项。
 
 ## 工具链
 
@@ -48,8 +49,8 @@ app/src/main/java/com/example/exeed/
 
 ## 下一步
 
-1. 在 `data/` 增加 EXEED 云端只读 provider，补齐请求构造、响应解析、`sdk_token` 刷新与字段映射，保持 UI 契约稳定。
-2. 接入 60 秒自动轮询与关闭自动刷新；日志脱敏；eApp token 已由 `AndroidTokenStore` 保存。
-3. v0.2 增加白天 / 自动配色主题，与 Apple、Harmony 两端对齐。
+1. 补 Instrumentation 测试覆盖安全存储、数据源切换、主题与自动刷新；真实 60 秒网络轮询仍需在账号环境中联调。
+2. 接入日志脱敏与真实 `lastSeenAt` / `updatedAt` 新鲜度核验，确认认证失败后的周期刷新不会泄漏凭据。
+3. v0.2 后续评估 Widget 等系统能力；三套主题与 [docs/themes.md](../../docs/themes.md) 规则保持一致。
 
 协议参数配置步骤见 [docs/configuration.md](../../docs/configuration.md)。

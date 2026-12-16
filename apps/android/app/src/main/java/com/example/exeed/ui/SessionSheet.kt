@@ -29,6 +29,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -48,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.exeed.data.DataSourceMode
 import com.example.exeed.protocol.TokenTools
+import com.example.exeed.ui.theme.AppThemeMode
 import com.example.exeed.ui.theme.ExeedColors
 import com.example.exeed.util.formatEpochSeconds
 import java.time.Instant
@@ -57,7 +60,11 @@ fun SessionSheet(
     savedToken: String?,
     mode: DataSourceMode,
     protocolConfigured: Boolean,
+    autoRefresh: Boolean,
+    themeMode: AppThemeMode,
     onSelectMode: (DataSourceMode) -> Unit,
+    onToggleAutoRefresh: (Boolean) -> Unit,
+    onSelectTheme: (AppThemeMode) -> Unit,
     onSave: (String) -> Unit,
     onClear: () -> Unit,
     onDismiss: () -> Unit,
@@ -113,7 +120,7 @@ fun SessionSheet(
                         letterSpacing = 1.1.sp,
                     )
                     Text(
-                        text = "连接与凭据",
+                        text = "连接与外观",
                         color = ExeedColors.TextPrimary,
                         fontSize = 22.sp,
                         fontWeight = FontWeight.Bold,
@@ -267,6 +274,92 @@ fun SessionSheet(
                         color = ExeedColors.TextMuted,
                         fontSize = 10.5.sp,
                         lineHeight = 15.sp,
+                    )
+                }
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(ExeedColors.Surface)
+                        .border(1.dp, ExeedColors.Line, RoundedCornerShape(16.dp))
+                        .padding(13.dp),
+                    verticalArrangement = Arrangement.spacedBy(9.dp),
+                ) {
+                    Text(
+                        text = "外观",
+                        color = ExeedColors.TextPrimary,
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        DataSourceOption(
+                            label = AppThemeMode.DARK.label,
+                            selected = themeMode == AppThemeMode.DARK,
+                            enabled = true,
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            onSelectTheme(AppThemeMode.DARK)
+                        }
+                        DataSourceOption(
+                            label = AppThemeMode.LIGHT.label,
+                            selected = themeMode == AppThemeMode.LIGHT,
+                            enabled = true,
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            onSelectTheme(AppThemeMode.LIGHT)
+                        }
+                        DataSourceOption(
+                            label = AppThemeMode.AUTO.label,
+                            selected = themeMode == AppThemeMode.AUTO,
+                            enabled = true,
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            onSelectTheme(AppThemeMode.AUTO)
+                        }
+                    }
+                    Text(
+                        text = "自动模式白天 06:00–18:00 使用浅色，其余时间使用深色；强调色随电量在青、蓝、琥珀之间切换。",
+                        color = ExeedColors.TextMuted,
+                        fontSize = 10.5.sp,
+                        lineHeight = 15.sp,
+                    )
+                }
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(ExeedColors.Surface)
+                        .border(1.dp, ExeedColors.Line, RoundedCornerShape(16.dp))
+                        .padding(horizontal = 13.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            text = "自动刷新",
+                            color = ExeedColors.TextPrimary,
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text(
+                            text = "云端只读模式下每 60 秒刷新一次",
+                            color = ExeedColors.TextMuted,
+                            fontSize = 10.5.sp,
+                            lineHeight = 15.sp,
+                        )
+                    }
+                    Switch(
+                        checked = autoRefresh,
+                        onCheckedChange = onToggleAutoRefresh,
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = ExeedColors.OnAccent,
+                            checkedTrackColor = ExeedColors.Accent,
+                            checkedBorderColor = ExeedColors.Accent,
+                            uncheckedThumbColor = ExeedColors.TextMuted,
+                            uncheckedTrackColor = ExeedColors.SurfaceHigh,
+                            uncheckedBorderColor = ExeedColors.LineStrong,
+                        ),
                     )
                 }
 

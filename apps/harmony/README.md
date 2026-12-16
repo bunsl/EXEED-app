@@ -13,6 +13,7 @@ ArkTS + ArkUI client for HarmonyOS NEXT / HarmonyOS 6.
 - v0.2 第四批：`data/CloudMapper.ets` 将确认字段映射到可空规范模型；当前通过 ArkTS 编译验证。
 - v0.2 第五批：`HttpProtocolTransport`、`ExeedCloudVehicleProvider`、`ProtocolConfigLoader`；协议参数从被忽略的 rawfile 文件读取，示例见 `resources/rawfile/protocol_config.example.json`。
 - v0.2 第六批：数据源切换、加载/错误/重试/回退演示与手动刷新；`module.json5` 声明 `ohos.permission.INTERNET`。
+- v0.2 第七批：`AppStorage('themePalette')` 三套主题、外观与自动刷新设置；前台 60 秒自动刷新与每分钟主题检查。
 
 ## 工具链
 
@@ -64,8 +65,8 @@ apps/harmony/
 
 ## 下一步
 
-1. 在 `data/` 增加只读 EXEED 云端客户端（请求构造、响应解析、`sdk_token` 刷新），UI 仅依赖 Provider 契约。
-2. 接入 60 秒自动轮询、关闭自动刷新与日志脱敏；eApp token 已由 Asset Store Kit 保存。
-3. v0.2 增加主题令牌切换（深色 / 白天 / 自动配色），与另外两端同步。
+1. 在 DevEco 模拟器 / 真机上补齐调试签名，验证安全存储、网络、数据源切换、主题快照刷新与自动刷新定时器。
+2. 接入日志脱敏与真实账号（opt-in）联调；为协议与映射补充 Hypium 或等价单元测试。
+3. 评估 Widget 等系统能力；三套主题与 [docs/themes.md](../../docs/themes.md) 规则保持一致。
 
 协议参数配置步骤见 [docs/configuration.md](../../docs/configuration.md)。

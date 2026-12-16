@@ -1,30 +1,23 @@
 import { DataSourceMode } from '../data/DataSourceMode';
 import { TokenTools } from '../protocol/TokenTools';
 import { AssetTokenStore } from '../security/AssetTokenStore';
-import {
-  COLOR_ACCENT,
-  COLOR_ACCENT_SOFT,
-  COLOR_LINE,
-  COLOR_LINE_STRONG,
-  COLOR_ON_ACCENT,
-  COLOR_SURFACE,
-  COLOR_SURFACE_LOW,
-  COLOR_TEXT_FAINT,
-  COLOR_TEXT_MUTED,
-  COLOR_TEXT_PRIMARY,
-  COLOR_WARN
-} from '../theme/Theme';
+import { AppThemeMode, DARK_THEME, ThemePalette, themeModeLabel } from '../theme/Theme';
 import { formatEpochSeconds } from '../util/Format';
 
 @Component
 export struct SessionSheetView {
+  @StorageProp('themePalette') palette: ThemePalette = DARK_THEME;
   @Prop savedToken: string = '';
   @Prop mode: DataSourceMode = DataSourceMode.DEMO;
   @Prop protocolConfigured: boolean = false;
+  @Prop autoRefresh: boolean = true;
+  @Prop themeMode: AppThemeMode = AppThemeMode.AUTO;
   onDismiss: () => void = () => {};
   onSaved: (token: string) => void = (token: string) => {};
   onCleared: () => void = () => {};
   onSelectMode: (mode: DataSourceMode) => void = (mode: DataSourceMode) => {};
+  onToggleAutoRefresh: (enabled: boolean) => void = (enabled: boolean) => {};
+  onSelectTheme: (mode: AppThemeMode) => void = (mode: AppThemeMode) => {};
   @State input: string = '';
   @State message: string = '';
   @State isError: boolean = false;
@@ -104,22 +97,22 @@ export struct SessionSheetView {
       Row() {
         SymbolGlyph($r('sys.symbol.lock_fill'))
           .fontSize(18)
-          .fontColor([COLOR_ACCENT])
+          .fontColor([this.palette.accent])
       }
       .width(34)
       .height(34)
       .borderRadius(11)
-      .backgroundColor(COLOR_ACCENT_SOFT)
+      .backgroundColor(this.palette.accentSoft)
       .justifyContent(FlexAlign.Center)
 
       Column({ space: 2 }) {
         Text(this.savedToken.length > 0 ? '已保存到系统安全存储' : '尚未保存 eApp token')
           .fontSize(12.5)
           .fontWeight(FontWeight.Medium)
-          .fontColor(COLOR_TEXT_PRIMARY)
+          .fontColor(this.palette.textPrimary)
         Text(this.savedStatusText())
           .fontSize(11)
-          .fontColor(COLOR_TEXT_MUTED)
+          .fontColor(this.palette.textMuted)
           .maxLines(2)
       }
       .alignItems(HorizontalAlign.Start)
@@ -128,7 +121,7 @@ export struct SessionSheetView {
       if (this.savedToken.length > 0) {
         Text('清除')
           .fontSize(11.5)
-          .fontColor(COLOR_WARN)
+          .fontColor(this.palette.warn)
           .padding(6)
           .onClick(() => {
             this.clearToken();
@@ -138,8 +131,8 @@ export struct SessionSheetView {
     .width('100%')
     .padding(13)
     .borderRadius(16)
-    .backgroundColor(COLOR_SURFACE)
-    .border({ width: 1, color: COLOR_LINE })
+    .backgroundColor(this.palette.surface)
+    .border({ width: 1, color: this.palette.line })
     .alignItems(VerticalAlign.Center)
   }
 
@@ -148,13 +141,13 @@ export struct SessionSheetView {
     Text(label)
       .fontSize(11.5)
       .fontWeight(selected ? FontWeight.Medium : FontWeight.Regular)
-      .fontColor(!enabled ? COLOR_TEXT_FAINT : selected ? COLOR_ACCENT : COLOR_TEXT_PRIMARY)
+      .fontColor(!enabled ? this.palette.textFaint : selected ? this.palette.accent : this.palette.textPrimary)
       .textAlign(TextAlign.Center)
       .layoutWeight(1)
       .padding({ top: 10, bottom: 10 })
       .borderRadius(12)
-      .backgroundColor(selected ? COLOR_ACCENT_SOFT : COLOR_SURFACE)
-      .border({ width: 1, color: selected ? COLOR_ACCENT : COLOR_LINE_STRONG })
+      .backgroundColor(selected ? this.palette.accentSoft : this.palette.surface)
+      .border({ width: 1, color: selected ? this.palette.accent : this.palette.lineStrong })
       .onClick(() => {
         if (enabled) {
           action();
@@ -169,11 +162,11 @@ export struct SessionSheetView {
         Text('数据源')
           .fontSize(12.5)
           .fontWeight(FontWeight.Medium)
-          .fontColor(COLOR_TEXT_PRIMARY)
+          .fontColor(this.palette.textPrimary)
           .layoutWeight(1)
         Text(this.protocolConfigured ? '协议参数已配置' : '协议参数未配置')
           .fontSize(10.5)
-          .fontColor(this.protocolConfigured ? COLOR_ACCENT : COLOR_WARN)
+          .fontColor(this.protocolConfigured ? this.palette.accent : this.palette.warn)
       }
       .width('100%')
       .alignItems(VerticalAlign.Center)
@@ -195,15 +188,87 @@ export struct SessionSheetView {
       Text(this.dataSourceHint())
         .fontSize(10.5)
         .lineHeight(15)
-        .fontColor(COLOR_TEXT_MUTED)
+        .fontColor(this.palette.textMuted)
         .width('100%')
     }
     .width('100%')
     .padding(13)
     .borderRadius(16)
-    .backgroundColor(COLOR_SURFACE)
-    .border({ width: 1, color: COLOR_LINE })
+    .backgroundColor(this.palette.surface)
+    .border({ width: 1, color: this.palette.line })
     .alignItems(HorizontalAlign.Start)
+  }
+
+  @Builder
+  appearanceCard() {
+    Column({ space: 9 }) {
+      Text('外观')
+        .fontSize(12.5)
+        .fontWeight(FontWeight.Medium)
+        .fontColor(this.palette.textPrimary)
+        .width('100%')
+
+      Row({ space: 8 }) {
+        this.sourceOption(themeModeLabel(AppThemeMode.DARK), this.themeMode === AppThemeMode.DARK, true, () => {
+          this.onSelectTheme(AppThemeMode.DARK);
+          this.message = '外观已切换';
+          this.isError = false;
+        })
+        this.sourceOption(themeModeLabel(AppThemeMode.LIGHT), this.themeMode === AppThemeMode.LIGHT, true, () => {
+          this.onSelectTheme(AppThemeMode.LIGHT);
+          this.message = '外观已切换';
+          this.isError = false;
+        })
+        this.sourceOption(themeModeLabel(AppThemeMode.AUTO), this.themeMode === AppThemeMode.AUTO, true, () => {
+          this.onSelectTheme(AppThemeMode.AUTO);
+          this.message = '外观已切换';
+          this.isError = false;
+        })
+      }
+      .width('100%')
+
+      Text('自动模式白天 06:00–18:00 使用浅色，其余时间使用深色；强调色随电量在青、蓝、琥珀之间切换。')
+        .fontSize(10.5)
+        .lineHeight(15)
+        .fontColor(this.palette.textMuted)
+        .width('100%')
+    }
+    .width('100%')
+    .padding(13)
+    .borderRadius(16)
+    .backgroundColor(this.palette.surface)
+    .border({ width: 1, color: this.palette.line })
+    .alignItems(HorizontalAlign.Start)
+  }
+
+  @Builder
+  refreshCard() {
+    Row({ space: 10 }) {
+      Column({ space: 2 }) {
+        Text('自动刷新')
+          .fontSize(12.5)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(this.palette.textPrimary)
+        Text('云端只读模式下每 60 秒刷新一次')
+          .fontSize(10.5)
+          .lineHeight(15)
+          .fontColor(this.palette.textMuted)
+      }
+      .alignItems(HorizontalAlign.Start)
+      .layoutWeight(1)
+
+      Toggle({ type: ToggleType.Switch, isOn: this.autoRefresh })
+        .selectedColor(this.palette.accent)
+        .onChange((isOn: boolean) => {
+          this.onToggleAutoRefresh(isOn);
+        })
+    }
+    .width('100%')
+    .padding({ left: 13, right: 13, top: 10, bottom: 10 })
+    .borderRadius(16)
+    .backgroundColor(this.palette.surface)
+    .border({ width: 1, color: this.palette.line })
+    .alignItems(VerticalAlign.Center)
   }
 
   build() {
@@ -222,7 +287,7 @@ export struct SessionSheetView {
           .width(38)
           .height(4)
           .borderRadius(2)
-          .backgroundColor(COLOR_LINE_STRONG)
+          .backgroundColor(this.palette.lineStrong)
 
         Row() {
           Column({ space: 2 }) {
@@ -230,11 +295,11 @@ export struct SessionSheetView {
               .fontSize(10)
               .fontWeight(FontWeight.Medium)
               .letterSpacing(1.1)
-              .fontColor(COLOR_TEXT_MUTED)
-            Text('连接与凭据')
+              .fontColor(this.palette.textMuted)
+            Text('连接与外观')
               .fontSize(22)
               .fontWeight(FontWeight.Bold)
-              .fontColor(COLOR_TEXT_PRIMARY)
+              .fontColor(this.palette.textPrimary)
           }
           .alignItems(HorizontalAlign.Start)
           .layoutWeight(1)
@@ -242,13 +307,13 @@ export struct SessionSheetView {
           Row() {
             SymbolGlyph($r('sys.symbol.xmark'))
               .fontSize(18)
-              .fontColor([COLOR_TEXT_MUTED])
+              .fontColor([this.palette.textMuted])
           }
           .width(38)
           .height(38)
           .borderRadius(13)
-          .backgroundColor(COLOR_SURFACE)
-          .border({ width: 1, color: COLOR_LINE })
+          .backgroundColor(this.palette.surface)
+          .border({ width: 1, color: this.palette.line })
           .justifyContent(FlexAlign.Center)
           .onClick(() => {
             this.onDismiss();
@@ -260,24 +325,26 @@ export struct SessionSheetView {
         Text('eApp token 只保存在本机系统安全存储中。保存后可在下方选择演示数据或云端只读；云端模式只读取车况，不启用写操作。')
           .fontSize(12)
           .lineHeight(19)
-          .fontColor(COLOR_TEXT_MUTED)
+          .fontColor(this.palette.textMuted)
           .width('100%')
 
         Scroll() {
           Column({ space: 12 }) {
             this.statusCard()
             this.dataSourceCard()
+            this.appearanceCard()
+            this.refreshCard()
 
             TextInput({ placeholder: '粘贴 eApp token（eyJ...）', text: this.input })
               .type(InputType.Password)
               .showPasswordIcon(true)
               .fontSize(12)
               .fontFamily('monospace')
-              .fontColor(COLOR_TEXT_PRIMARY)
-              .placeholderColor(COLOR_TEXT_FAINT)
-              .backgroundColor(COLOR_SURFACE)
+              .fontColor(this.palette.textPrimary)
+              .placeholderColor(this.palette.textFaint)
+              .backgroundColor(this.palette.surface)
               .borderRadius(14)
-              .border({ width: 1, color: COLOR_LINE_STRONG })
+              .border({ width: 1, color: this.palette.lineStrong })
               .padding({ left: 12, right: 12, top: 12, bottom: 12 })
               .height(52)
               .onChange((value: string) => {
@@ -288,7 +355,7 @@ export struct SessionSheetView {
             if (this.message.length > 0) {
               Text(this.message)
                 .fontSize(11.5)
-                .fontColor(this.isError ? COLOR_WARN : COLOR_ACCENT)
+                .fontColor(this.isError ? this.palette.warn : this.palette.accent)
                 .width('100%')
             }
 
@@ -296,8 +363,8 @@ export struct SessionSheetView {
               Button('安全保存', { type: ButtonType.Normal })
                 .fontSize(12.5)
                 .fontWeight(FontWeight.Medium)
-                .fontColor(COLOR_ON_ACCENT)
-                .backgroundColor(COLOR_ACCENT)
+                .fontColor(this.palette.onAccent)
+                .backgroundColor(this.palette.accent)
                 .borderRadius(14)
                 .height(46)
                 .layoutWeight(1)
@@ -308,9 +375,9 @@ export struct SessionSheetView {
               Button('关闭', { type: ButtonType.Normal })
                 .fontSize(12.5)
                 .fontWeight(FontWeight.Medium)
-                .fontColor(COLOR_TEXT_PRIMARY)
-                .backgroundColor(COLOR_SURFACE)
-                .border({ width: 1, color: COLOR_LINE_STRONG })
+                .fontColor(this.palette.textPrimary)
+                .backgroundColor(this.palette.surface)
+                .border({ width: 1, color: this.palette.lineStrong })
                 .borderRadius(14)
                 .height(46)
                 .layoutWeight(1)
@@ -323,7 +390,7 @@ export struct SessionSheetView {
             Text('只读阶段不会展示或记录完整 token。明文仅用于本地校验与换取 sdk_token；未配置协议参数时不会发起云端请求。')
               .fontSize(10.5)
               .lineHeight(16)
-              .fontColor(COLOR_TEXT_FAINT)
+              .fontColor(this.palette.textFaint)
               .width('100%')
           }
           .width('100%')
@@ -333,7 +400,7 @@ export struct SessionSheetView {
       }
       .width('100%')
       .padding({ left: 18, right: 18, top: 14, bottom: 14 })
-      .backgroundColor(COLOR_SURFACE_LOW)
+      .backgroundColor(this.palette.surfaceLow)
       .borderRadius({ topLeft: 26, topRight: 26 })
       .onClick(() => {})
     }

@@ -98,7 +98,7 @@ private struct HeroCard: View {
     private var lockTint: Color {
         switch status.doors.locked {
         case true: return Theme.onAccent
-        case false: return Color(hex: 0x2B1900)
+        case false: return Theme.onWarn
         case nil: return Theme.textMuted
         }
     }

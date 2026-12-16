@@ -134,6 +134,8 @@ struct RootView: View {
     @State private var cloudLoading = false
     @State private var cloudError: String?
     @State private var loadRevision = 0
+    @State private var autoRefresh: Bool
+    @State private var themeMode: AppThemeMode
 
     init() {
         let provider = MockVehicleProvider()
@@ -155,6 +157,14 @@ struct RootView: View {
             ? .cloud
             : .demo
         _mode = State(initialValue: initialMode)
+        let refreshSetting = UserDefaults.standard.object(forKey: RefreshPreferences.autoRefreshKey) as? Bool
+        _autoRefresh = State(initialValue: refreshSetting ?? true)
+        let storedTheme = AppThemeMode(
+            rawValue: UserDefaults.standard.string(forKey: AppThemeMode.defaultsKey) ?? ""
+        ) ?? .auto
+        _themeMode = State(initialValue: storedTheme)
+        ThemeState.shared.mode = storedTheme
+        ThemeState.shared.batterySoc = demoContent.status.battery.soc
     }
 
     private var protocolConfigured: Bool {
@@ -203,6 +213,25 @@ struct RootView: View {
             }
         }
         .task(id: loadRevision) { await loadData() }
+        .task(id: "\(mode.rawValue)-\(autoRefresh)") {
+            guard mode == .cloud, autoRefresh else { return }
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 60_000_000_000)
+                if Task.isCancelled { break }
+                loadRevision += 1
+            }
+        }
+        .task {
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 60_000_000_000)
+                if Task.isCancelled { break }
+                ThemeState.shared.refreshMinute()
+            }
+        }
+        .onAppear {
+            ThemeState.shared.mode = themeMode
+            ThemeState.shared.batterySoc = activeContent?.status.battery.soc
+        }
         .onChange(of: mode) { _, _ in loadRevision += 1 }
         .onChange(of: savedToken) { _, newValue in
             if newValue == nil && mode == .cloud {
@@ -210,16 +239,33 @@ struct RootView: View {
             }
             loadRevision += 1
         }
+        .onChange(of: themeMode) { _, newMode in
+            ThemeState.shared.mode = newMode
+        }
+        .onChange(of: activeContent?.status.battery.soc) { _, soc in
+            ThemeState.shared.batterySoc = soc
+        }
         .sheet(isPresented: $showSessionSheet) {
             SessionSheet(
                 store: tokenStore,
                 savedToken: $savedToken,
                 mode: mode,
                 protocolConfigured: protocolConfigured,
-                onSelectMode: { selectMode($0) }
+                autoRefresh: autoRefresh,
+                themeMode: themeMode,
+                onSelectMode: { selectMode($0) },
+                onToggleAutoRefresh: { enabled in
+                    autoRefresh = enabled
+                    UserDefaults.standard.set(enabled, forKey: RefreshPreferences.autoRefreshKey)
+                },
+                onSelectTheme: { mode in
+                    themeMode = mode
+                    UserDefaults.standard.set(mode.rawValue, forKey: AppThemeMode.defaultsKey)
+                    ThemeState.shared.mode = mode
+                }
             )
         }
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(Theme.isDark ? .dark : .light)
     }
 
     @MainActor

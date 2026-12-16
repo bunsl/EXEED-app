@@ -1,29 +1,11 @@
 import { MOCK_STATUS } from '../data/MockVehicleProvider';
 import { VehicleStatus } from '../model/Vehicle';
-import {
-  COLOR_ACCENT,
-  COLOR_ACCENT_BLUE,
-  COLOR_ACCENT_BLUE_SOFT,
-  COLOR_ACCENT_BORDER,
-  COLOR_ACCENT_SOFT,
-  COLOR_HERO_TOP,
-  COLOR_LINE,
-  COLOR_LINE_STRONG,
-  COLOR_NOTICE_BG,
-  COLOR_ON_ACCENT,
-  COLOR_SURFACE,
-  COLOR_SURFACE_HIGH,
-  COLOR_TEXT_FAINT,
-  COLOR_TEXT_MUTED,
-  COLOR_TEXT_PRIMARY,
-  COLOR_WARN,
-  COLOR_WARN_BORDER,
-  COLOR_WARN_SOFT
-} from '../theme/Theme';
+import { DARK_THEME, ThemePalette } from '../theme/Theme';
 import { compactNumber, formatNumber, kpaToBar, relativeTime } from '../util/Format';
 
 @Component
 export struct HomeView {
+  @StorageProp('themePalette') palette: ThemePalette = DARK_THEME;
   @Prop status: VehicleStatus = MOCK_STATUS;
   onOpenControl: () => void = () => {};
 
@@ -112,23 +94,23 @@ export struct HomeView {
   private lockBackground(): string {
     const locked: boolean | undefined = this.status.doors.locked;
     if (locked === true) {
-      return COLOR_ACCENT;
+      return this.palette.accent;
     }
     if (locked === false) {
-      return COLOR_WARN;
+      return this.palette.warn;
     }
-    return COLOR_SURFACE_HIGH;
+    return this.palette.surfaceHigh;
   }
 
   private lockTint(): string {
     const locked: boolean | undefined = this.status.doors.locked;
     if (locked === true) {
-      return COLOR_ON_ACCENT;
+      return this.palette.onAccent;
     }
     if (locked === false) {
-      return '#2B1900';
+      return this.palette.onWarn;
     }
-    return COLOR_TEXT_MUTED;
+    return this.palette.textMuted;
   }
 
   private lockAccessibility(): string {
@@ -271,10 +253,10 @@ export struct HomeView {
   sourcePill() {
     Text(this.status.sample ? '演示数据 · 云端只读接入见 v0.2' : '云端数据 · 只读')
       .fontSize(10.5)
-      .fontColor(COLOR_ACCENT)
+      .fontColor(this.palette.accent)
       .padding({ left: 10, right: 10, top: 4, bottom: 4 })
-      .backgroundColor(COLOR_ACCENT_SOFT)
-      .border({ width: 1, color: COLOR_ACCENT_BORDER })
+      .backgroundColor(this.palette.accentSoft)
+      .border({ width: 1, color: this.palette.accentBorder })
       .borderRadius(100)
   }
 
@@ -284,17 +266,17 @@ export struct HomeView {
       Text(label)
         .fontSize(10)
         .fontWeight(FontWeight.Medium)
-        .fontColor(COLOR_TEXT_MUTED)
+        .fontColor(this.palette.textMuted)
         .letterSpacing(1)
       Row() {
         Text(value)
           .fontSize(38)
           .fontWeight(FontWeight.Bold)
-          .fontColor(COLOR_TEXT_PRIMARY)
+          .fontColor(this.palette.textPrimary)
           .fontFamily('monospace')
         Text(unit)
           .fontSize(12)
-          .fontColor(COLOR_TEXT_MUTED)
+          .fontColor(this.palette.textMuted)
           .margin({ left: 5, bottom: 5 })
       }
       .alignItems(VerticalAlign.Bottom)
@@ -306,15 +288,15 @@ export struct HomeView {
   statusPill(text: string, good: boolean | undefined) {
     Text(text)
       .fontSize(11)
-      .fontColor(good === true ? COLOR_ACCENT : good === false ? COLOR_WARN : COLOR_TEXT_MUTED)
+      .fontColor(good === true ? this.palette.accent : good === false ? this.palette.warn : this.palette.textMuted)
       .textAlign(TextAlign.Center)
       .maxLines(1)
       .padding({ left: 4, right: 4, top: 8, bottom: 8 })
       .layoutWeight(1)
-      .backgroundColor(good === true ? COLOR_ACCENT_SOFT : good === false ? COLOR_WARN_SOFT : COLOR_SURFACE_HIGH)
+      .backgroundColor(good === true ? this.palette.accentSoft : good === false ? this.palette.warnSoft : this.palette.surfaceHigh)
       .border({
         width: 1,
-        color: good === true ? COLOR_ACCENT_BORDER : good === false ? COLOR_WARN_BORDER : COLOR_LINE_STRONG
+        color: good === true ? this.palette.accentBorder : good === false ? this.palette.warnBorder : this.palette.lineStrong
       })
       .borderRadius(100)
   }
@@ -360,20 +342,20 @@ export struct HomeView {
       .width('100%')
 
       Divider()
-        .color(COLOR_LINE)
+        .color(this.palette.line)
         .margin({ top: 12 })
 
       Row() {
         Text(this.heroFooterText())
           .fontSize(11)
-          .fontColor(COLOR_TEXT_MUTED)
+          .fontColor(this.palette.textMuted)
           .lineHeight(16)
           .layoutWeight(1)
 
         Text('控车面板 >')
           .fontSize(11)
           .fontWeight(FontWeight.Medium)
-          .fontColor(COLOR_ACCENT)
+          .fontColor(this.palette.accent)
           .padding({ left: 4, right: 4, top: 8, bottom: 8 })
           .onClick(() => {
             this.onOpenControl();
@@ -386,8 +368,8 @@ export struct HomeView {
     .width('100%')
     .padding(16)
     .borderRadius(24)
-    .backgroundColor(COLOR_HERO_TOP)
-    .border({ width: 1, color: COLOR_ACCENT_BORDER })
+    .backgroundColor(this.palette.heroTop)
+    .border({ width: 1, color: this.palette.accentBorder })
     .alignItems(HorizontalAlign.Start)
   }
 
@@ -398,17 +380,17 @@ export struct HomeView {
         Row() {
           SymbolGlyph(symbol)
             .fontSize(16)
-            .fontColor([COLOR_ACCENT])
+            .fontColor([this.palette.accent])
         }
         .width(28)
         .height(28)
         .borderRadius(9)
-        .backgroundColor(COLOR_ACCENT_SOFT)
+        .backgroundColor(this.palette.accentSoft)
         .justifyContent(FlexAlign.Center)
 
         Text(label)
           .fontSize(11.5)
-          .fontColor(COLOR_TEXT_MUTED)
+          .fontColor(this.palette.textMuted)
           .maxLines(1)
           .margin({ left: 8 })
       }
@@ -419,12 +401,12 @@ export struct HomeView {
         Text(value)
           .fontSize(22)
           .fontWeight(FontWeight.Bold)
-          .fontColor(COLOR_TEXT_PRIMARY)
+          .fontColor(this.palette.textPrimary)
           .fontFamily('monospace')
         if (unit !== '') {
           Text(unit)
             .fontSize(11)
-            .fontColor(COLOR_TEXT_MUTED)
+            .fontColor(this.palette.textMuted)
             .margin({ left: 3, bottom: 3 })
         }
       }
@@ -434,7 +416,7 @@ export struct HomeView {
 
       Text(detail)
         .fontSize(11)
-        .fontColor(COLOR_TEXT_MUTED)
+        .fontColor(this.palette.textMuted)
         .lineHeight(15)
         .maxLines(2)
         .margin({ top: 5 })
@@ -442,8 +424,8 @@ export struct HomeView {
     .layoutWeight(1)
     .padding(13)
     .borderRadius(18)
-    .backgroundColor(COLOR_SURFACE)
-    .border({ width: 1, color: COLOR_LINE })
+    .backgroundColor(this.palette.surface)
+    .border({ width: 1, color: this.palette.line })
     .alignItems(HorizontalAlign.Start)
   }
 
@@ -497,28 +479,28 @@ export struct HomeView {
       Row() {
         SymbolGlyph($r('sys.symbol.location_north_up_right_fill'))
           .fontSize(19)
-          .fontColor([COLOR_ACCENT_BLUE])
+          .fontColor([this.palette.accentBlue])
       }
       .width(38)
       .height(38)
       .borderRadius(12)
-      .backgroundColor(COLOR_ACCENT_BLUE_SOFT)
+      .backgroundColor(this.palette.accentBlueSoft)
       .justifyContent(FlexAlign.Center)
 
       Column({ space: 2 }) {
         Text(this.status.sample ? '示例位置' : '车辆位置')
           .fontSize(10)
           .fontWeight(FontWeight.Medium)
-          .fontColor(COLOR_TEXT_MUTED)
+          .fontColor(this.palette.textMuted)
           .letterSpacing(1)
         Text(this.locationAddress())
           .fontSize(12.5)
           .fontWeight(FontWeight.Medium)
-          .fontColor(COLOR_TEXT_PRIMARY)
+          .fontColor(this.palette.textPrimary)
           .maxLines(1)
         Text(this.locationMeta())
           .fontSize(11)
-          .fontColor(COLOR_TEXT_MUTED)
+          .fontColor(this.palette.textMuted)
           .maxLines(1)
       }
       .alignItems(HorizontalAlign.Start)
@@ -527,8 +509,8 @@ export struct HomeView {
     .width('100%')
     .padding(13)
     .borderRadius(18)
-    .backgroundColor(COLOR_SURFACE)
-    .border({ width: 1, color: COLOR_LINE })
+    .backgroundColor(this.palette.surface)
+    .border({ width: 1, color: this.palette.line })
     .alignItems(VerticalAlign.Center)
   }
 
@@ -537,21 +519,21 @@ export struct HomeView {
     Row({ space: 8 }) {
       SymbolGlyph($r('sys.symbol.info_circle'))
         .fontSize(16)
-        .fontColor([COLOR_ACCENT])
+        .fontColor([this.palette.accent])
         .margin({ top: 1 })
       Text(this.status.sample
         ? '当前阶段只接通只读演示数据。写操作与未验证能力不会出现在可用入口里。'
         : '当前为云端只读数据。写操作与未验证能力不会出现在可用入口里。')
         .fontSize(11)
-        .fontColor(COLOR_TEXT_MUTED)
+        .fontColor(this.palette.textMuted)
         .lineHeight(17)
         .layoutWeight(1)
     }
     .width('100%')
     .padding(12)
     .borderRadius(14)
-    .backgroundColor(COLOR_NOTICE_BG)
-    .border({ width: 1, color: COLOR_ACCENT_BORDER })
+    .backgroundColor(this.palette.noticeBg)
+    .border({ width: 1, color: this.palette.accentBorder })
     .alignItems(VerticalAlign.Top)
   }
 

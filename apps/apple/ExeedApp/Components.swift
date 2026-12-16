@@ -60,7 +60,7 @@ struct ReadOnlyNotice: View {
             Spacer(minLength: 0)
         }
         .padding(12)
-        .background(Color(hex: 0x0A1318), in: shape)
+        .background(Theme.noticeBg, in: shape)
         .overlay(shape.stroke(Theme.accent.opacity(0.18), lineWidth: 1))
     }
 }
