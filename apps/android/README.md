@@ -8,6 +8,7 @@ Kotlin + Jetpack Compose client for Android 8.0+ (API 26+).
 - 数据来自本地 `MockVehicleProvider`；没有网络权限，也没有真实云端调用。
 - 领域模型、Provider 接口和格式化函数已按 `../../protocol/` 的字段命名预留。
 - v0.2 第一批：`protocol/ExeedSigning.kt` 与 `protocol/TokenTools.kt` 实现 eApp / TSP 签名、token 规范化与 JWT 过期读取，使用共享合成向量测试。
+- v0.2 第二批：顶部设置入口打开“连接与凭据”弹层；token 经 Keystore AES-256-GCM 加密后存入私有 SharedPreferences，支持重启读取和清除。
 
 ## 工具链
 
@@ -34,6 +35,7 @@ app/src/main/java/com/example/exeed/
 ├─ data/          VehicleProvider 接口与 MockVehicleProvider
 ├─ model/         车辆摘要与状态模型
 ├─ protocol/       请求签名与 token 工具（v0.2 进行中）
+├─ security/       Android Keystore 封装的本机 token 存储
 ├─ ui/             Compose 页面、组件与主题
 ├─ ui/theme/       颜色令牌与 MaterialTheme
 ├─ util/           时间、数字、胎压格式化
@@ -42,6 +44,6 @@ app/src/main/java/com/example/exeed/
 
 ## 下一步
 
-1. 在 `data/` 增加 EXEED 云端只读 provider，保持 UI 不改。
-2. 接入 Android Keystore / 加密偏好存储保存 eApp token，不写日志。
+1. 在 `data/` 增加 EXEED 云端只读 provider，补齐请求构造、响应解析、`sdk_token` 刷新与字段映射，保持 UI 契约稳定。
+2. 接入会话刷新与日志脱敏；eApp token 已由 `AndroidTokenStore` 保存。
 3. v0.2 增加白天 / 自动配色主题，与 Apple、Harmony 两端对齐。

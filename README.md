@@ -2,13 +2,13 @@
 
 面向 EXEED 车主的 **Apple / Android / HarmonyOS 原生三端**。本项目不做网页版、PWA、WebView 外壳或后端服务：三端各自使用原生语言、原生界面和系统安全存储，共享一份语言无关的协议契约与合成测试数据。
 
-当前为 **v0.1.0 初始化里程碑**：三端工程骨架、深色首页、六个一级导航、演示数据链路和模块预览页已完成；真实云端接入与车控写操作尚未启用。
+当前处于 **v0.2 开发中**：v0.1 的三端原生骨架、深色首页、六个一级导航、演示数据链路和模块预览页已完成；v0.2 已加入三端协议核心、本机凭据导入与系统安全存储。真实云端只读网络客户端和车控写操作尚未启用。
 
 > 非官方项目，与奇瑞、星途、雄狮无隶属关系。仅用于本人车辆或已获授权的账号。
 
-| Android · 首页（演示数据） | Android · 控车规划页 |
-| --- | --- |
-| <img src="docs/images/android-home-v0.1.webp" width="280" alt="Android 模拟器截图：深色首页、车辆线稿、续航与状态摘要" /> | <img src="docs/images/android-control-v0.1.webp" width="280" alt="Android 模拟器截图：控车模块路线图与未启用状态" /> |
+| Android · 首页（演示数据） | Android · 控车规划页 | Android · 凭据导入（v0.2） |
+| --- | --- | --- |
+| <img src="docs/images/android-home-v0.1.webp" width="280" alt="Android 模拟器截图：深色首页、车辆线稿、续航与状态摘要" /> | <img src="docs/images/android-control-v0.1.webp" width="280" alt="Android 模拟器截图：控车模块路线图与未启用状态" /> | <img src="docs/images/android-credentials-v0.2.webp" width="280" alt="Android 模拟器截图：连接与凭据底部弹层，显示 token 已保存到系统安全存储" /> |
 
 以上是 Android 模拟器实拍；Apple 与 HarmonyOS 的视觉和交互按同一套设计语言实现，当前环境没有生成它们的截图。
 
@@ -47,11 +47,11 @@
 
 - 首页展示相同的合成数据：星途 ET5、综合续航 1,180 km、SOC 68%、已上锁 / 车窗全关 / 后备箱已关等。
 - 六个一级导航：首页、控车、充电、报告、钥匙、安防；后五个页面显示里程碑与计划能力，不存在可点击的假车控。
-- 无网络权限 / 无网络请求，不包含真实账号、VIN、位置或 token。
+- 仍无网络权限 / 无真实云端请求；仓库不包含真实账号、VIN、位置或 token，用户导入的 token 只保存在系统安全存储。
 - 包标识暂用 `com.example.exeed`；正式签名与发布前需要替换。
 - 仅实现深色主题；白天与“电量 × 时段”自动配色在 v0.2 补齐到三端。
 
-**v0.2 进行中：** 三端已加入共享的协议核心——eApp / TSP 请求签名、token 规范化与 JWT `exp` 读取，并由 [protocol-vectors.json](protocol/vectors/protocol-vectors.json) 的合成向量约束。Android 单元测试通过，HarmonyOS ArkTS 编译通过，Apple XCTest 已添加、待在 macOS 上运行。真实只读网络客户端、token 导入界面与系统安全存储尚未接入。
+**v0.2 进行中：** 三端已加入协议核心（eApp / TSP 签名、token 规范化与 JWT `exp` 读取）和本机凭据导入；token 分别存入 Android Keystore（AES-GCM 加密偏好）、Apple Keychain 与 HarmonyOS Asset Store Kit。Android 10 项单元测试通过，模拟器验证了导入、加密持久化、重启读取与清除；HarmonyOS 编译与 HAP 构建通过；Apple XCTest 已添加、待在 macOS 上运行。真实只读网络客户端、`sdk_token` 刷新与字段映射尚未接入。
 
 ## 架构
 
@@ -66,13 +66,13 @@ flowchart TB
   subgraph Android["Android · Kotlin / Compose"]
     DUI["视图与导航"] --> DCore["model + VehicleProvider"]
     DCore -. "v0.2" .-> DCloud["EXEED 云端只读客户端"]
-    DCloud -.-> DStore["Keystore / 加密偏好"]
+    DCloud -.-> DStore["Android Keystore (AES-GCM)"]
   end
 
   subgraph Harmony["HarmonyOS · ArkTS / ArkUI"]
     HUI["视图与导航"] --> HCore["model + VehicleProvider"]
     HCore -. "v0.2" .-> HCloud["EXEED 云端只读客户端"]
-    HCloud -.-> HStore["HUKS / 加密存储"]
+    HCloud -.-> HStore["Asset Store Kit"]
   end
 
   Contract["protocol/ 共享契约与合成夹具"] -.-> ACore
@@ -169,8 +169,8 @@ xcodebuild -project ExeedApp.xcodeproj -scheme ExeedApp \
 
 | 版本 | 目标 | 关键门槛 |
 | --- | --- | --- |
-| **v0.1** 当前 | 三端原生骨架与演示数据 | 六页导航、统一视觉、三套 Provider、Android / HarmonyOS 构建、Android 实机截图、Apple 工程配置 |
-| **v0.2** | 三端设备端云端只读接入 | 独立实现 eApp / NTSP 签名；手动导入 eApp token 并保存在 Keychain / Keystore / HUKS；统一字段映射；未确认枚举保留；三套主题补齐；默认 60 秒轮询与新鲜度展示 |
+| **v0.1** 已提交 | 三端原生骨架与演示数据 | 六页导航、统一视觉、三套 Provider、Android / HarmonyOS 构建、Android 模拟器截图、Apple 工程配置 |
+| **v0.2** 进行中 | 三端设备端云端只读接入 | 独立实现 eApp / NTSP 签名；手动导入 eApp token 并保存在 Keychain / Android Keystore / HarmonyOS Asset Store Kit；统一字段映射；未确认枚举保留；三套主题补齐；默认 60 秒轮询与新鲜度展示 |
 | **v0.3** | 受控写操作 | 动作能力目录、车型校验、异步回执、幂等键、结果未知状态、审计；未验证动作保持关闭；三端行为一致 |
 | **v0.4** | 能量、行程与报告 | 只使用云端真实返回的数据；没有接口的模块继续留空并注明依赖 |
 | **v0.5** | 发布加固 | App Store / Google Play / AppGallery 签名与隐私清单、后台刷新、离线只读快照、Deep Link、可选的桌面 Widget；发布说明与回滚流程 |
@@ -179,7 +179,7 @@ xcodebuild -project ExeedApp.xcodeproj -scheme ExeedApp \
 
 ## 安全与隐私约定
 
-- 用户 token 只进入系统安全存储：Apple Keychain、Android Keystore / 加密偏好、HarmonyOS HUKS / 加密存储；不写日志、不写入代码仓库。
+- 用户 token 只进入系统安全存储：Apple Keychain、Android Keystore（AES-GCM 加密后写入私有 SharedPreferences）、HarmonyOS Asset Store Kit；不写日志、不写入代码仓库。
 - 完整 VIN、精确位置、手机号、协议签名与上游原始响应不进入日志或错误上报；界面默认只显示 VIN 后六位或完全不展示。
 - app 级协议参数随客户端分发，按公开参考 SDK 的同类做法处理为可被逆向量取的配置，不作为用户凭据；仓库只放占位值与合成测试向量。
 - 只读先行；写操作逐项验证，失败或超时保留原请求标识，不自动重试。演示数据与真实数据在界面和模型中都要可区分。

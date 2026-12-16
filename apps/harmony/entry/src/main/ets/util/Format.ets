@@ -31,3 +31,12 @@ export function compactNumber(value: number): string {
   }
   return value.toFixed(1);
 }
+
+export function formatEpochSeconds(epochSeconds: number): string {
+  const date: Date = new Date(epochSeconds * 1000);
+  const month: string = (date.getMonth() + 1).toString().padStart(2, '0');
+  const day: string = date.getDate().toString().padStart(2, '0');
+  const hour: string = date.getHours().toString().padStart(2, '0');
+  const minute: string = date.getMinutes().toString().padStart(2, '0');
+  return `${date.getFullYear()}-${month}-${day} ${hour}:${minute}`;
+}

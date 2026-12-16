@@ -7,6 +7,7 @@ SwiftUI client for iPhone and iPad, iOS 17+.
 - v0.1 初始化：SwiftUI 外壳、六个底部 Tab、深色首页、演示数据与 5 个后续模块预览页。
 - `ExeedCore` framework 提供领域模型、Provider 协议、`MockVehicleProvider` 与格式化函数。
 - v0.2 第一批：`ExeedCore/Protocol/` 提供 eApp / TSP 签名与 token 元数据工具，`ProtocolCoreTests` 使用共享合成向量。
+- v0.2 第二批：`ExeedCore/Security/TokenStore.swift` 中的 `KeychainTokenStore` 与 SwiftUI “连接与凭据”弹层，token 写入 Keychain。
 - 没有真实云端请求；bundle id 使用 `com.example.exeed` 占位，正式签名前替换为自有标识。
 
 ## 工具链
@@ -51,19 +52,21 @@ apps/apple/
 │  ├─ Theme.swift
 │  ├─ Components.swift
 │  ├─ HomeView.swift
-│  └─ FeatureView.swift
+│  ├─ FeatureView.swift
+│  └─ SessionSheet.swift
 ├─ ExeedCore/                 可复用核心 framework
 │  ├─ Models/Vehicle.swift
 │  ├─ Data/VehicleProvider.swift
 │  ├─ Data/MockVehicleProvider.swift
 │  ├─ Protocol/ExeedSigning.swift
 │  ├─ Protocol/TokenTools.swift
+│  ├─ Security/TokenStore.swift
 │  └─ Util/VehicleFormatting.swift
 └─ ExeedCoreTests/            XCTest 单元测试
 ```
 
 ## 下一步
 
-1. 在 `ExeedCore` 内增加只读 EXEED 云端客户端，沿用 `VehicleProvider` 契约。
-2. 使用 Keychain 保存 eApp token；日志与错误信息脱敏完整 VIN 和位置。
+1. 在 `ExeedCore` 内增加只读 EXEED 云端客户端，补齐请求构造、响应解析、`sdk_token` 刷新与字段映射，沿用 `VehicleProvider` 契约。
+2. 补齐会话刷新与日志脱敏；首次在 macOS 上验证 Keychain、凭据弹层和 XCTest；eApp token 已由 `KeychainTokenStore` 保存。
 3. v0.2 增加三套主题（深色 / 白天 / 自动配色）和 Widget 等系统能力的可行性评估。

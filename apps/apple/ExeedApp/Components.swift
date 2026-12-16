@@ -82,6 +82,7 @@ struct BrandMarkView: View {
 struct TopBarView: View {
     let vehicle: VehicleSummary
     let status: VehicleStatus
+    let onOpenSettings: () -> Void
 
     private var onlineText: String {
         status.online ? "在线" : "离线"
@@ -115,6 +116,20 @@ struct TopBarView: View {
                 }
 
                 Spacer(minLength: 0)
+
+                Button(action: onOpenSettings) {
+                    Image(systemName: "gearshape.fill")
+                        .font(.system(size: 16, weight: .medium))
+                        .foregroundStyle(Theme.textMuted)
+                        .frame(width: 38, height: 38)
+                        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 13, style: .continuous)
+                                .stroke(Theme.line, lineWidth: 1)
+                        )
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("打开凭据设置")
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 12)

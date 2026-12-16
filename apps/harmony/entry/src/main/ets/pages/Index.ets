@@ -1,5 +1,6 @@
 import { FEATURE_TABS } from '../data/FeatureTabs';
 import { MOCK_STATUS, MOCK_VEHICLE } from '../data/MockVehicleProvider';
+import { AssetTokenStore } from '../security/AssetTokenStore';
 import {
   COLOR_ACCENT,
   COLOR_ACCENT_BORDER,
@@ -16,6 +17,7 @@ import {
 import { relativeTime } from '../util/Format';
 import { FeatureView } from '../views/FeatureView';
 import { HomeView } from '../views/HomeView';
+import { SessionSheetView } from '../views/SessionSheetView';
 
 const TAB_LABELS: string[] = ['首页', '控车', '充电', '报告', '钥匙', '安防'];
 const TAB_ICONS: Resource[] = [
@@ -31,6 +33,26 @@ const TAB_ICONS: Resource[] = [
 @Component
 struct Index {
   @State activeTab: number = 0;
+  @State savedToken: string = '';
+  @State showSessionSheet: boolean = false;
+  private readonly tokenStore: AssetTokenStore = new AssetTokenStore();
+
+  aboutToAppear(): void {
+    this.loadSavedToken();
+  }
+
+  onBackPress(): boolean {
+    if (this.showSessionSheet) {
+      this.showSessionSheet = false;
+      return true;
+    }
+    return false;
+  }
+
+  private async loadSavedToken(): Promise<void> {
+    const token: string | null = await this.tokenStore.loadToken();
+    this.savedToken = token !== null ? token : '';
+  }
 
   private statusText(): string {
     return `${MOCK_STATUS.online ? '在线' : '离线'} · 车辆数据 ${relativeTime(MOCK_STATUS.lastSeenAt)}`;
@@ -84,6 +106,21 @@ struct Index {
         }
         .alignItems(HorizontalAlign.Start)
         .layoutWeight(1)
+
+        Row() {
+          SymbolGlyph($r('sys.symbol.gearshape_fill'))
+            .fontSize(19)
+            .fontColor([COLOR_TEXT_MUTED])
+        }
+        .width(38)
+        .height(38)
+        .borderRadius(13)
+        .backgroundColor(COLOR_SURFACE)
+        .border({ width: 1, color: COLOR_LINE })
+        .justifyContent(FlexAlign.Center)
+        .onClick(() => {
+          this.showSessionSheet = true;
+        })
       }
       .width('100%')
       .padding({ left: 16, right: 16, top: 12, bottom: 12 })
@@ -135,30 +172,49 @@ struct Index {
   }
 
   build() {
-    Column() {
-      this.topBar()
-
+    Stack({ alignContent: Alignment.Center }) {
       Column() {
-        if (this.activeTab === 0) {
-          HomeView({
-            onOpenControl: () => {
-              this.activeTab = 1;
-            }
-          })
-        } else {
-          FeatureView({
-            tab: FEATURE_TABS[this.activeTab - 1],
-            iconRes: TAB_ICONS[this.activeTab]
-          })
+        this.topBar()
+
+        Column() {
+          if (this.activeTab === 0) {
+            HomeView({
+              onOpenControl: () => {
+                this.activeTab = 1;
+              }
+            })
+          } else {
+            FeatureView({
+              tab: FEATURE_TABS[this.activeTab - 1],
+              iconRes: TAB_ICONS[this.activeTab]
+            })
+          }
         }
+        .width('100%')
+        .layoutWeight(1)
+
+        this.bottomBar()
       }
       .width('100%')
-      .layoutWeight(1)
+      .height('100%')
+      .backgroundColor(COLOR_BACKGROUND)
 
-      this.bottomBar()
+      if (this.showSessionSheet) {
+        SessionSheetView({
+          savedToken: this.savedToken,
+          onDismiss: () => {
+            this.showSessionSheet = false;
+          },
+          onSaved: (token: string) => {
+            this.savedToken = token;
+          },
+          onCleared: () => {
+            this.savedToken = '';
+          }
+        })
+      }
     }
     .width('100%')
     .height('100%')
-    .backgroundColor(COLOR_BACKGROUND)
   }
 }

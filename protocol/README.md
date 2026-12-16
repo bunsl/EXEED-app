@@ -56,7 +56,17 @@ EXEED 原始字段（约 119 个，含重复口径、哨兵值和未确认枚举
 - token 规范化：去除首尾空白、引号与重复的 `Bearer` 前缀，保留原始 token 内容。
 - token 过期读取：读取 JWT 第二段 payload 中的数字 `exp`（不验证签名）；`needsRefresh` 在 `exp` 缺失或进入刷新提前量时返回 true。
 
-第二批（尚未完成）：eApp 请求体 / 头构造、响应包解析、`sdk_token` 刷新流程、带可注入 transport 的只读客户端与字段映射。
+## 本机凭据导入与存储（v0.2 第二批）
+
+三端都提供顶部设置入口和“连接与凭据”弹层：粘贴 eApp token 后校验三段 JWT、`exp` 与有效期，再写入各平台系统安全存储。输入与状态不写日志、不回显完整 token；当前只做本地校验，不发起网络请求。
+
+| 平台 | 安全存储 | 实现位置 |
+| --- | --- | --- |
+| Apple | Keychain generic password，`kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly` | `apps/apple/ExeedCore/Security/TokenStore.swift` |
+| Android | Android Keystore AES-256-GCM；密文 + IV 写入私有 SharedPreferences | `apps/android/app/src/main/java/com/example/exeed/security/` |
+| HarmonyOS | Asset Store Kit，`DEVICE_FIRST_UNLOCKED` | `apps/harmony/entry/src/main/ets/security/` |
+
+后续批次（尚未完成）：eApp 请求体 / 头构造、响应包解析、`sdk_token` 刷新流程、带可注入 transport 的只读客户端与字段映射。
 
 签名向量使用测试专用 appId / secret，例如 `test-eapp-secret`、`test-tsp-secret`，不代表任何真实服务配置。向量与三端测试位置：
 
@@ -69,7 +79,7 @@ EXEED 原始字段（约 119 个，含重复口径、哨兵值和未确认枚举
 ## v0.2 还需要补充的内容
 
 1. 原始字段 → 规范字段的映射表及未确认枚举清单。
-2. token 元数据（过期时间、刷新时间、来源）与错误码表；不包含 token 明文。
+2. sdk_token 等会话元数据（过期时间、刷新时间、来源）与错误码表；不包含 token 明文。
 3. 真实车况响应剥离个人信息后的结构样例；不得提交真实 VIN、位置、账号或完整响应。
 4. eApp / TSP 响应包解析与只读 HTTP 客户端。
 

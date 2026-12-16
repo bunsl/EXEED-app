@@ -39,7 +39,7 @@ flowchart TB
   subgraph Harmony["apps/harmony · ArkTS / ArkUI"]
     HUI["视图与导航"] --> HCore["model + VehicleProvider"]
     HCore -. "v0.2 只读" .-> HCloud["EXEED 云端客户端"]
-    HCloud -.-> HStore["HUKS / 加密存储"]
+    HCloud -.-> HStore["Asset Store Kit"]
   end
 
   Contract["protocol/ 契约与合成夹具"] -.-> ACore
@@ -146,7 +146,7 @@ export interface VehicleProvider {
 
 三端各自实现同一套只读流程，语义保持一致：
 
-> 当前进展：三端已实现第一批纯协议工具——eApp / TSP 签名、token 规范化与 JWT `exp` 读取，并用 `protocol/vectors/protocol-vectors.json` 的合成向量约束。真实 HTTP 客户端、响应解析、系统安全存储与导入界面仍属于后续批次。
+> 当前进展：三端已实现 eApp / TSP 签名、token 规范化与 JWT `exp` 读取（由 `protocol/vectors/protocol-vectors.json` 的合成向量约束），并完成本机凭据导入与系统安全存储。真实 HTTP 客户端、响应解析、`sdk_token` 刷新与字段映射仍属于后续批次。
 
 1. **导入 eApp token。** 在 App 的受保护设置流程中粘贴 eApp token；客户端校验格式后保存。参考实现尚无闭环的星途短信登录入口，所以 v0.2 不假设可以自动登录。
 2. **获取车辆。** 按 eApp 签名规则调用车辆列表接口；在本地维护 `vehicleId ↔ VIN` 映射，对外只展示脱敏信息。
@@ -159,11 +159,11 @@ export interface VehicleProvider {
 
 | 平台 | 推荐存储 | 约束 |
 | --- | --- | --- |
-| Apple | Keychain（`kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly` 等等级） | 不写 UserDefaults、不进入日志、不进入备份恢复的共享区域 |
-| Android | Keystore 加密后存 EncryptedSharedPreferences / DataStore | 不写普通 SharedPreferences、不写日志；`allowBackup=false` 已设置 |
-| HarmonyOS | HUKS 派生密钥 + 加密 preferences / 安全存储 | 不写明文 preferences；日志与错误上报脱敏 |
+| Apple | Keychain generic password；`kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly` | 已实现 `KeychainTokenStore`；不写 UserDefaults、不进入日志 |
+| Android | Android Keystore AES-256-GCM 密钥加密 token，密文与 IV 写入应用私有 SharedPreferences | 已实现 `AndroidTokenStore`；明文不落盘；`allowBackup=false` 已设置 |
+| HarmonyOS | Asset Store Kit（`@kit.AssetStoreKit`），`DEVICE_FIRST_UNLOCKED` | 已实现 `AssetTokenStore`；不写明文 preferences；日志与错误上报脱敏 |
 
-v0.1 不保存任何真实 token，只包含合成演示数据。v0.2 的 token 导入 UI、加密存储、清除会话与重新导入需要一起交付。
+三端均已交付“凭据与连接”入口：从顶部设置按钮打开，可粘贴 eApp token、校验 JWT 与过期时间、保存到系统安全存储并清除。当前只完成本地校验，不会发起网络请求。Android 模拟器已验证导入、密文落盘、重启后读取与清除；HarmonyOS 通过编译与 HAP 构建；Apple 待 macOS 运行验证。
 
 ### 4.2 App 级协议参数
 
@@ -235,14 +235,15 @@ v0.1 不保存任何真实 token，只包含合成演示数据。v0.2 的 token 
 | HarmonyOS 构建 | 已通过：debug `assembleHap`，生成未签名 HAP；尚未运行到模拟器 / 真机 |
 | Apple 构建 | 当前环境没有 Xcode；只能提供工程配置、Swift 源码与 XCTest，需在 macOS 上首次构建验证 |
 | 协议签名与 token 工具 | 三端已实现并共享合成向量；Android JUnit 通过、HarmonyOS 编译通过、Apple XCTest 待 macOS 运行 |
+| 本机凭据导入与存储 | 三端已实现；Android 模拟器验证导入、Keystore 密文落盘、重启读取、清除；HarmonyOS 编译通过；Apple 待 macOS 运行 |
 | 真实云端接入 | v0.2；当前无网络权限、无真实请求 |
-| token 过期 / 无效 | v0.2 设计：标记重新导入；不自动重试写操作 |
+| token 过期 / 无效 | 导入阶段拒绝非 JWT / 无 `exp` / 已过期 token；网络阶段的刷新与重新导入流程待接入 |
 | 数据陈旧或车辆离线 | v0.2 设计：显示上报时间与离线状态，不伪造实时刷新 |
 | 写操作结果不确定 | v0.3 设计：保留原请求与票据，只查询原请求，不自动重发 |
 
 测试策略：
 
 - Apple：`ExeedCoreTests` 覆盖演示数据、格式化、签名向量、token 规范化与过期判断；首次在 macOS 构建时补齐 scheme 与模拟器测试验证。
-- Android：JUnit 覆盖演示 provider 的契约字段、时间派生与未知车辆错误，时间 / 数字 / 胎压格式化，以及签名向量、token 规范化与过期判断。
-- HarmonyOS：当前依赖 ArkTS 编译与 HAP 打包；协议工具已有实现，运行测试待加入 Hypium 或等价框架。
+- Android：JUnit 覆盖演示 provider 的契约字段、时间派生与未知车辆错误，时间 / 数字 / 胎压格式化，以及签名向量、token 规范化与过期判断；系统安全存储通过模拟器手工验证，Instrumentation 自动化待补。
+- HarmonyOS：当前依赖 ArkTS 编译与 HAP 打包；协议工具与 Asset Store 封装已实现，运行测试待加入 Hypium 或等价框架。
 - 三端共同：以 `protocol/fixtures/` 为基准补契约测试；真实账号测试显式 opt-in，不进入默认 CI。

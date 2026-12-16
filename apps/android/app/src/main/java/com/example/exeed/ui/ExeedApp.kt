@@ -2,6 +2,7 @@ package com.example.exeed.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -22,6 +23,7 @@ import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.DirectionsCar
 import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.VpnKey
 import androidx.compose.material3.HorizontalDivider
@@ -31,6 +33,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -39,6 +42,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -48,6 +52,7 @@ import androidx.compose.ui.unit.sp
 import com.example.exeed.data.MockVehicleProvider
 import com.example.exeed.model.VehicleStatus
 import com.example.exeed.model.VehicleSummary
+import com.example.exeed.security.AndroidTokenStore
 import com.example.exeed.ui.theme.ExeedColors
 import com.example.exeed.util.relativeTime
 
@@ -142,40 +147,71 @@ fun ExeedApp() {
     val vehicle = remember { provider.listVehicles().first() }
     val status = remember { provider.getStatus(vehicle.id) }
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    val context = LocalContext.current
+    val tokenStore = remember { AndroidTokenStore(context) }
+    var savedToken by remember { mutableStateOf(tokenStore.loadToken()) }
+    var showSessionSheet by rememberSaveable { mutableStateOf(false) }
 
-    Scaffold(
-        containerColor = ExeedColors.Background,
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        topBar = { ExeedTopBar(vehicle = vehicle, status = status) },
-        bottomBar = {
-            ExeedBottomBar(
-                selectedTab = selectedTab,
-                onSelect = { selectedTab = it },
-            )
-        },
-    ) { innerPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding),
-        ) {
-            if (selectedTab == 0) {
-                HomeScreen(
+    Box(Modifier.fillMaxSize()) {
+        Scaffold(
+            containerColor = ExeedColors.Background,
+            contentWindowInsets = WindowInsets(0, 0, 0, 0),
+            topBar = {
+                ExeedTopBar(
+                    vehicle = vehicle,
                     status = status,
-                    onOpenControl = { selectedTab = 1 },
+                    onOpenSettings = { showSessionSheet = true },
                 )
-            } else {
-                FeatureScreen(
-                    tab = navTabs[selectedTab],
-                    feature = featureTabs[selectedTab - 1],
+            },
+            bottomBar = {
+                ExeedBottomBar(
+                    selectedTab = selectedTab,
+                    onSelect = { selectedTab = it },
                 )
+            },
+        ) { innerPadding ->
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding),
+            ) {
+                if (selectedTab == 0) {
+                    HomeScreen(
+                        status = status,
+                        onOpenControl = { selectedTab = 1 },
+                    )
+                } else {
+                    FeatureScreen(
+                        tab = navTabs[selectedTab],
+                        feature = featureTabs[selectedTab - 1],
+                    )
+                }
             }
+        }
+
+        if (showSessionSheet) {
+            SessionSheet(
+                savedToken = savedToken,
+                onSave = { token ->
+                    tokenStore.saveToken(token)
+                    savedToken = token
+                },
+                onClear = {
+                    tokenStore.clearToken()
+                    savedToken = null
+                },
+                onDismiss = { showSessionSheet = false },
+            )
         }
     }
 }
 
 @Composable
-private fun ExeedTopBar(vehicle: VehicleSummary, status: VehicleStatus) {
+private fun ExeedTopBar(
+    vehicle: VehicleSummary,
+    status: VehicleStatus,
+    onOpenSettings: () -> Unit,
+) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -222,6 +258,23 @@ private fun ExeedTopBar(vehicle: VehicleSummary, status: VehicleStatus) {
                         MiniTag("演示")
                     }
                 }
+            }
+            Spacer(Modifier.width(8.dp))
+            Box(
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(RoundedCornerShape(13.dp))
+                    .background(ExeedColors.Surface)
+                    .border(1.dp, ExeedColors.Line, RoundedCornerShape(13.dp))
+                    .clickable(onClick = onOpenSettings),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Settings,
+                    contentDescription = "打开凭据设置",
+                    tint = ExeedColors.TextMuted,
+                    modifier = Modifier.size(19.dp),
+                )
             }
         }
         HorizontalDivider(color = ExeedColors.Line)

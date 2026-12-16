@@ -8,6 +8,7 @@ ArkTS + ArkUI client for HarmonyOS NEXT / HarmonyOS 6.
 - 数据来自 `MockVehicleProvider` / 合成常量；没有网络权限，也没有真实云端调用。
 - 使用系统符号（`SymbolGlyph`）和自有车辆线稿资源，无第三方 UI 依赖。
 - v0.2 第一批：`protocol/ExeedSigning.ets` 与 `protocol/TokenTools.ets` 实现 eApp / TSP 签名、token 规范化与 JWT 过期读取；当前通过 ArkTS 编译验证，运行测试待补。
+- v0.2 第二批：设置入口与“连接与凭据”弹层；token 写入 Asset Store Kit，支持清除与本机读取。
 
 ## 工具链
 
@@ -46,9 +47,10 @@ apps/harmony/
 │  ├─ model/                    车辆摘要与状态模型
 │  ├─ pages/Index.ets           一级入口、顶部栏与底部导航
 │  ├─ protocol/                 请求签名与 token 工具（v0.2 进行中）
+│  ├─ security/                 Asset Store Kit 封装的本机 token 存储
 │  ├─ theme/                    颜色令牌
 │  ├─ util/                     时间与数字格式化
-│  ├─ views/                    HomeView、FeatureView
+│  ├─ views/                    HomeView、FeatureView、SessionSheetView
 │  └─ entryability/             EntryAbility
 ├─ entry/src/main/resources/    字符串、颜色、页面表、图标与线稿
 ├─ build-profile.json5
@@ -58,6 +60,6 @@ apps/harmony/
 
 ## 下一步
 
-1. 在 `data/` 增加只读 EXEED 云端客户端，UI 仅依赖 Provider 契约。
-2. 使用 HUKS / 加密 preferences 保存 eApp token，日志脱敏。
+1. 在 `data/` 增加只读 EXEED 云端客户端（请求构造、响应解析、`sdk_token` 刷新），UI 仅依赖 Provider 契约。
+2. 接入真实车况字段映射与日志脱敏；eApp token 已由 Asset Store Kit 保存。
 3. v0.2 增加主题令牌切换（深色 / 白天 / 自动配色），与另外两端同步。

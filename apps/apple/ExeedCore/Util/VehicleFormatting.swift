@@ -43,6 +43,13 @@ public enum VehicleFormatting {
         return String(format: "%.1f", value).replacingOccurrences(of: ",", with: ".")
     }
 
+    public static func formatEpochSeconds(_ epochSeconds: Int) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd HH:mm"
+        return formatter.string(from: Date(timeIntervalSince1970: TimeInterval(epochSeconds)))
+    }
+
     private static func parse(_ iso: String) -> Date? {
         let formatter = ISO8601DateFormatter()
         formatter.formatOptions = [.withInternetDateTime]

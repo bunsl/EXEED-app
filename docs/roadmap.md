@@ -2,7 +2,7 @@
 
 项目只交付 Apple、Android、HarmonyOS 三个原生 App。路线按“先可读、再可控、后洞察”推进；每个里程碑都必须能独立验收，不用演示数据替代缺失的真实能力。
 
-> 当前进度：v0.1 已提交（commit `41ac914`）；v0.2 第一批协议核心已落地，后续批次进行中。
+> 当前进度：v0.1 已提交（commit `41ac914`）；v0.2 第一批协议核心已提交（commit `2a64d5c`）；第二批凭据导入与系统安全存储已落地，真实网络客户端待接入。
 
 ## v0.1 — 原生三端骨架（已完成）
 
@@ -46,11 +46,22 @@
 - [ ] Apple 测试在 macOS / Xcode 上执行
 - [ ] HarmonyOS 协议工具运行测试（Hypium 或等价）
 
+**已完成的第二批（2026-12-16）**
+
+- [x] 三端顶部设置入口与“连接与凭据”弹层：粘贴 token、JWT / `exp` / 过期校验、保存状态与清除
+- [x] Apple：`KeychainTokenStore`（Keychain generic password）
+- [x] Android：`AndroidTokenStore`（Android Keystore AES-256-GCM 加密，密文 + IV 写入私有 SharedPreferences）
+- [x] HarmonyOS：`AssetTokenStore`（Asset Store Kit，`DEVICE_FIRST_UNLOCKED`）
+- [x] Android：`assembleDebug`、10 项 JUnit 通过；模拟器验证密文落盘、重启后读取、清除；截图加入 README
+- [x] HarmonyOS：ArkTS 编译与 debug HAP 构建通过
+- [ ] Apple：Keychain 与弹层在 macOS / Xcode 上首次编译、运行验证
+- [ ] 三端凭据存储的自动化测试（Android Instrumentation、HarmonyOS Hypium、Apple 模拟器测试）
+
 **范围**
 
 - 三端各自实现独立的 EXEED 协议模块与只读云端 provider；不引入后端，不共享运行时代码。
 - 实现 eApp 请求签名、TSP / NTSP 状态签名、requestId / nonce / timestamp 生成与设备时钟偏差处理。
-- 实现 eApp token 导入流程：设置页粘贴 → 格式校验 → 存入 Keychain / Keystore + 加密偏好 / HUKS + 加密存储；错误提示不回显 token。
+- 实现 eApp token 导入流程：设置页粘贴 → 格式校验 → 存入 Keychain / Android Keystore + 私有 SharedPreferences / HarmonyOS Asset Store Kit；错误提示不回显 token。
 - 实现 token 生命周期：以 JWT `exp` 计算有效期；换取 `sdk_token`；到期前刷新；按实测需要保活；认证失败提示重新导入。
 - 多车支持：服务端 VIN → 本地不透明 `id` 映射；界面只显示必要信息与 VIN 后六位。
 - 规范状态映射：覆盖电池、门窗、座椅、空调、胎压、充电、位置、安防；对未确认枚举保留原值并标注。

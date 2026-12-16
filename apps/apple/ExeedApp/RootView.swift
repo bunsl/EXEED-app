@@ -125,7 +125,10 @@ extension AppTab {
 struct RootView: View {
     private let vehicle: VehicleSummary
     private let status: VehicleStatus
+    private let tokenStore = KeychainTokenStore()
     @State private var selectedTab: AppTab = .home
+    @State private var savedToken: String?
+    @State private var showSessionSheet = false
 
     init() {
         let provider = MockVehicleProvider()
@@ -142,7 +145,11 @@ struct RootView: View {
             Theme.background.ignoresSafeArea()
 
             VStack(spacing: 0) {
-                TopBarView(vehicle: vehicle, status: status)
+                TopBarView(
+                    vehicle: vehicle,
+                    status: status,
+                    onOpenSettings: { showSessionSheet = true }
+                )
 
                 Group {
                     if let feature = selectedTab.feature {
@@ -158,6 +165,12 @@ struct RootView: View {
 
                 BottomBarView(selectedTab: $selectedTab)
             }
+        }
+        .onAppear {
+            savedToken = try? tokenStore.loadToken()
+        }
+        .sheet(isPresented: $showSessionSheet) {
+            SessionSheet(store: tokenStore, savedToken: $savedToken)
         }
         .preferredColorScheme(.dark)
     }
