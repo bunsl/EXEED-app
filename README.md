@@ -59,6 +59,8 @@
 
 `.github/workflows/release.yml` 在推送到 `main` 时构建验证 Android 与 Apple，在推送 `v*` 标签时发布 GitHub Release。Android 提供 debug APK 与 release APK（配置签名 Secrets 后生成签名包，否则为 unsigned）；Apple 在 macOS runner 上运行 XCTest 并生成 unsigned IPA。HarmonyOS HAP 暂不包含在 GitHub 自动构建中，原因、所需 Secrets 与手动触发方式见 [release.md](docs/release.md)。Apple 任务已在 workflow run #3 通过；完整产物见对应 Release。
 
+当前已发布 [EXEED v0.2.0](https://github.com/bunsl/EXEED-app/releases/tag/v0.2.0)：包含 Android debug APK、unsigned release APK、iOS unsigned IPA 与校验和文件。
+
 ## 架构
 
 ```mermaid

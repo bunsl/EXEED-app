@@ -8,6 +8,17 @@
 
 Android 与 Apple 任务并行，Release 任务在两处都成功后执行。HarmonyOS HAP 暂不在此工作流中构建，原因见下文。
 
+## 已发布版本
+
+- [v0.2.0](https://github.com/bunsl/EXEED-app/releases/tag/v0.2.0)（tag workflow run [49759283060](https://github.com/bunsl/EXEED-app/actions/runs/49759283060)）
+- 该次运行 Android、Apple 与发布任务均成功，Release 资产包含：
+  - `EXEED-0.2.0-android-debug.apk`（Android Debug 签名；`versionCode=2`, `versionName=0.2.0`）
+  - `EXEED-0.2.0-android-release-unsigned.apk`
+  - `EXEED-0.2.0-ios-unsigned.ipa`（`Info.plist` 版本 0.2.0/build 2，包含 `ExeedCore.framework`，无 `_CodeSignature`）
+  - `SHA256SUMS-android.txt`、`SHA256SUMS-ios.txt`
+- 本地下载后复核校验和与 Release 资产一致；`apksigner verify` 确认 debug APK 签名有效、release APK 未签名。
+- Android release 未签名是因为该次运行没有配置 Android 签名 Secrets；debug APK 可直接安装，适合验证。配置四个签名 Secrets 后，后续标签会生成已签名的 `EXEED-<version>-android-release.apk`。
+
 ## 触发发布
 
 版本号需要先在三个平台同步（例如 `0.2.0` / `v0.2.0`），再提交并推送：
