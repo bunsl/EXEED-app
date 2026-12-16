@@ -1,0 +1,64 @@
+{
+  "_comment": "Synthetic-only request examples. Values correspond to signing vectors but are not real credentials.",
+  "eapp": [
+    {
+      "name": "vehicle-list",
+      "apiCode": "/user/app/user/v1/veh/list",
+      "body": "{}",
+      "appId": "test-eapp-app",
+      "secret": "test-eapp-secret",
+      "eappToken": "Bearer test-eapp-token",
+      "timestamp": "20261216123001234",
+      "randomstr": "0123456789abcdef0123456789abcdef",
+      "transactionId": "test-eapp-app202612161230010000001",
+      "sign": "EM0+L0YGC1HM0//56WYEGAKXGSUK0FPPQMQW/XDQIH0=",
+      "expectedBody": {
+        "randomstr": "0123456789abcdef0123456789abcdef",
+        "apiCode": "/user/app/user/v1/veh/list",
+        "appId": "test-eapp-app",
+        "sign": "EM0+L0YGC1HM0//56WYEGAKXGSUK0FPPQMQW/XDQIH0=",
+        "transationid": "test-eapp-app202612161230010000001",
+        "body": "{}",
+        "timestamp": "20261216123001234"
+      },
+      "expectedHeaders": {
+        "Content-Type": "application/json; charset=utf-8",
+        "Authorization": "Bearer test-eapp-token",
+        "terminal-type": "android",
+        "enterpriseIdentity": "1",
+        "source": "EXEED",
+        "app-version": "2.1.1"
+      }
+    }
+  ],
+  "tsp": [
+    {
+      "name": "realtime-status",
+      "appId": "test-tsp-app",
+      "secret": "test-tsp-secret",
+      "version": "0100",
+      "vin": "LSAMPLE0000000001",
+      "data": "{\"vin\":\"LSAMPLE0000000001\"}",
+      "requestId": "0123456789abcdef0123456789abcdef",
+      "nonce": "abcdef0123456789abcdef0123456789",
+      "timestamp": "1796500000000",
+      "sign": "JQVPKEKR789B0AAMF+JYN17O6V9QNPSTKMOQIPYBPOQ=",
+      "userId": "test-user",
+      "accessToken": "test-sdk-token",
+      "expectedBody": {
+        "appId": "test-tsp-app",
+        "data": "{\"vin\":\"LSAMPLE0000000001\"}",
+        "requestId": "0123456789abcdef0123456789abcdef",
+        "version": "0100",
+        "sign": "JQVPKEKR789B0AAMF+JYN17O6V9QNPSTKMOQIPYBPOQ="
+      },
+      "expectedHeaders": {
+        "Content-Type": "application/json; charset=UTF8",
+        "timestamp": "1796500000000",
+        "nonce": "abcdef0123456789abcdef0123456789",
+        "userId": "test-user",
+        "access_token": "test-sdk-token"
+      }
+    }
+  ]
+}

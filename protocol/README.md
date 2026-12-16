@@ -8,10 +8,12 @@
 protocol/
 ├─ README.md
 ├─ fixtures/
-│  ├─ demo-vehicle.json   合成车辆摘要
-│  └─ demo-status.json    合成车辆状态
+│  ├─ demo-vehicle.json       合成车辆摘要
+│  ├─ demo-status.json        合成车辆状态
+│  └─ cloud-responses.json    合成 eApp / TSP 响应包
 └─ vectors/
-   └─ protocol-vectors.json  合成签名与 token 向量
+   ├─ protocol-vectors.json   合成签名与 token 向量
+   └─ request-vectors.json    合成 eApp / TSP 请求向量
 ```
 
 ## v0.1 约定
@@ -66,7 +68,25 @@ EXEED 原始字段（约 119 个，含重复口径、哨兵值和未确认枚举
 | Android | Android Keystore AES-256-GCM；密文 + IV 写入私有 SharedPreferences | `apps/android/app/src/main/java/com/example/exeed/security/` |
 | HarmonyOS | Asset Store Kit，`DEVICE_FIRST_UNLOCKED` | `apps/harmony/entry/src/main/ets/security/` |
 
-后续批次（尚未完成）：eApp 请求体 / 头构造、响应包解析、`sdk_token` 刷新流程、带可注入 transport 的只读客户端与字段映射。
+## 只读请求与响应核心（v0.2 第三批）
+
+三端各自实现 `ExeedCloudClient`，通过 `ProtocolTransport` 与 `ProtocolEnvironment` 注入网络层、时间与随机源：
+
+- `fetchVehicles(eappToken)`：构造并签名车辆列表请求，解析列表或 `vehList` 对象。
+- `refreshSdkSession(eappToken)`：换取 `sdk_token`、`sdk_refresh_token`、`userId` 等，并从 JWT 读取过期时间。
+- `fetchStatus(vin, userId, sdkToken)`：构造 TSP / NTSP 车况请求，返回原始状态对象。
+- 错误分类：`configuration`、`auth`、`api`、`http`、`invalidResponse`；认证失败与业务错误分开，错误信息不回显 token 或请求头。
+- 共享请求向量：`protocol/vectors/request-vectors.json`；共享响应包：`protocol/fixtures/cloud-responses.json`。全部使用合成 appId、secret、token、VIN 与数据。
+
+当前尚未接入实际 HTTP transport、`sdk_token` 缓存或 UI；三端 `VehicleProvider` 仍返回演示数据。
+
+| 平台 | 客户端实现 | 测试 |
+| --- | --- | --- |
+| Apple | `apps/apple/ExeedCore/Protocol/ProtocolTypes.swift`、`ExeedCloudClient.swift`、`SystemProtocolEnvironment.swift` | `ExeedCoreTests/ExeedCloudClientTests.swift`（待 macOS 运行） |
+| Android | `apps/android/app/src/main/java/com/example/exeed/protocol/ProtocolTypes.kt`、`ExeedCloudClient.kt`、`SystemProtocolEnvironment.kt` | `app/src/test/java/com/example/exeed/ExeedCloudClientTest.kt`，读取共享夹具，JUnit 通过 |
+| HarmonyOS | `apps/harmony/entry/src/main/ets/protocol/ProtocolTypes.ets`、`ExeedCloudClient.ets`、`SystemProtocolEnvironment.ets` | 随 ArkTS 编译与 HAP 构建验证 |
+
+后续批次（尚未完成）：原生 HTTP transport 适配、云端 provider 与数据源切换、字段映射、三套主题。
 
 签名向量使用测试专用 appId / secret，例如 `test-eapp-secret`、`test-tsp-secret`，不代表任何真实服务配置。向量与三端测试位置：
 
@@ -81,7 +101,7 @@ EXEED 原始字段（约 119 个，含重复口径、哨兵值和未确认枚举
 1. 原始字段 → 规范字段的映射表及未确认枚举清单。
 2. sdk_token 等会话元数据（过期时间、刷新时间、来源）与错误码表；不包含 token 明文。
 3. 真实车况响应剥离个人信息后的结构样例；不得提交真实 VIN、位置、账号或完整响应。
-4. eApp / TSP 响应包解析与只读 HTTP 客户端。
+4. 原生 HTTP transport 封装、云端 provider 与 UI 数据源切换。
 
 ## 安全规则
 

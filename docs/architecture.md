@@ -146,7 +146,7 @@ export interface VehicleProvider {
 
 三端各自实现同一套只读流程，语义保持一致：
 
-> 当前进展：三端已实现 eApp / TSP 签名、token 规范化与 JWT `exp` 读取（由 `protocol/vectors/protocol-vectors.json` 的合成向量约束），并完成本机凭据导入与系统安全存储。真实 HTTP 客户端、响应解析、`sdk_token` 刷新与字段映射仍属于后续批次。
+> 当前进展：三端已实现 eApp / TSP 签名、token 规范化、本机凭据导入与系统安全存储，以及带可注入 transport 的只读客户端（车辆列表、`sdk_token` 换取、TSP 车况请求）。请求构造与响应解析由共享向量和合成响应包约束。原生 HTTP transport、云端 provider、字段映射与 UI 数据源切换仍属于后续批次。
 
 1. **导入 eApp token。** 在 App 的受保护设置流程中粘贴 eApp token；客户端校验格式后保存。参考实现尚无闭环的星途短信登录入口，所以 v0.2 不假设可以自动登录。
 2. **获取车辆。** 按 eApp 签名规则调用车辆列表接口；在本地维护 `vehicleId ↔ VIN` 映射，对外只展示脱敏信息。

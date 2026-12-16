@@ -8,6 +8,7 @@ SwiftUI client for iPhone and iPad, iOS 17+.
 - `ExeedCore` framework 提供领域模型、Provider 协议、`MockVehicleProvider` 与格式化函数。
 - v0.2 第一批：`ExeedCore/Protocol/` 提供 eApp / TSP 签名与 token 元数据工具，`ProtocolCoreTests` 使用共享合成向量。
 - v0.2 第二批：`ExeedCore/Security/TokenStore.swift` 中的 `KeychainTokenStore` 与 SwiftUI “连接与凭据”弹层，token 写入 Keychain。
+- v0.2 第三批：`ExeedCloudClient` 与协议传输/环境抽象；使用共享请求向量与响应夹具的测试已加入，待 macOS 运行。
 - 没有真实云端请求；bundle id 使用 `com.example.exeed` 占位，正式签名前替换为自有标识。
 
 ## 工具链

@@ -51,7 +51,7 @@
 - 包标识暂用 `com.example.exeed`；正式签名与发布前需要替换。
 - 仅实现深色主题；白天与“电量 × 时段”自动配色在 v0.2 补齐到三端。
 
-**v0.2 进行中：** 三端已加入协议核心（eApp / TSP 签名、token 规范化与 JWT `exp` 读取）和本机凭据导入；token 分别存入 Android Keystore（AES-GCM 加密偏好）、Apple Keychain 与 HarmonyOS Asset Store Kit。Android 10 项单元测试通过，模拟器验证了导入、加密持久化、重启读取与清除；HarmonyOS 编译与 HAP 构建通过；Apple XCTest 已添加、待在 macOS 上运行。真实只读网络客户端、`sdk_token` 刷新与字段映射尚未接入。
+**v0.2 进行中：** 三端已加入协议核心（eApp / TSP 签名、token 规范化与 JWT `exp` 读取）、只读请求/响应客户端（车辆列表、`sdk_token` 换取、车况请求）和本机凭据导入；token 分别存入 Android Keystore（AES-GCM 加密偏好）、Apple Keychain 与 HarmonyOS Asset Store Kit。Android 单元测试（含共享请求向量与合成响应包）通过，模拟器验证了导入、加密持久化、重启读取与清除；HarmonyOS 编译与 HAP 构建通过；Apple 测试已添加、待在 macOS 上运行。原生 HTTP transport、云端 provider、字段映射与三套主题尚未接入。
 
 ## 架构
 

@@ -1,0 +1,57 @@
+{
+  "_comment": "Synthetic-only protocol envelopes shaped after the read-only EXEED-Ha reference. No real VIN, token, phone or vehicle data.",
+  "eappVehicleList": {
+    "errorCode": "200",
+    "errorMessage": "success",
+    "body": "[{\"vin\":\"LSAMPLE0000000001\",\"modelName\":\"Synthetic Model\"},{\"VIN\":\"LSAMPLE0000000002\",\"modelName\":\"Synthetic Model 2\"}]"
+  },
+  "eappVehicleListObject": {
+    "code": "0",
+    "body": {
+      "vehList": [
+        {
+          "vin": "LSAMPLE0000000001"
+        }
+      ]
+    }
+  },
+  "eappSdkRefresh": {
+    "errorCode": "200",
+    "errorMessage": "success",
+    "body": "{\"sdk_token\":\"NTSPeyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJleHAiOjE3OTY2MDAwMDAsInN1YiI6InNkay10ZXN0In0.test-signature\",\"sdk_refresh_token\":\"NTSPeyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJleHAiOjE3OTkyMDAwMDAsInN1YiI6InJlZnJlc2gtdGVzdCJ9.test-signature\",\"userId\":\"test-user\",\"telephone\":\"13800000000\",\"ntspUserId\":\"test-ntsp-user\"}",
+    "expectedSdkExp": 1796600000,
+    "expectedRefreshExp": 1799200000
+  },
+  "eappAuthError": {
+    "errorCode": "401",
+    "errorMessage": "synthetic eApp auth error"
+  },
+  "eappApiError": {
+    "errorCode": "500",
+    "errorMessage": "synthetic eApp api error"
+  },
+  "eappInvalidBody": {
+    "errorCode": "200",
+    "body": "{not-json"
+  },
+  "tspStatus": {
+    "resultCode": "200",
+    "resultMessage": "success",
+    "data": "{\"vin\":\"LSAMPLE0000000001\",\"electricitySurplus\":\"71\",\"vcuElectricitymileage\":\"135\",\"vcuFuelMileage\":\"637\",\"online\":\"1\",\"systemDatetime\":\"2026-12-06 22:23:38\",\"doorLock\":\"0\",\"frontLeftDoor\":\"0\",\"airState\":\"0\",\"inCarTemperature\":\"15.5\",\"remainingCharge\":\"0\"}"
+  },
+  "tspAuthError": {
+    "resultCode": "999",
+    "resultMessage": "synthetic TSP auth error"
+  },
+  "tspApiError": {
+    "resultCode": "500",
+    "resultMessage": "synthetic TSP api error"
+  },
+  "tspObjectData": {
+    "resultCode": "0",
+    "data": {
+      "vin": "LSAMPLE0000000001",
+      "online": "0"
+    }
+  }
+}

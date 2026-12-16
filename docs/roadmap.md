@@ -2,7 +2,7 @@
 
 项目只交付 Apple、Android、HarmonyOS 三个原生 App。路线按“先可读、再可控、后洞察”推进；每个里程碑都必须能独立验收，不用演示数据替代缺失的真实能力。
 
-> 当前进度：v0.1 已提交（commit `41ac914`）；v0.2 第一批协议核心已提交（commit `2a64d5c`）；第二批凭据导入与系统安全存储已落地，真实网络客户端待接入。
+> 当前进度：v0.1 已提交（commit `41ac914`）；v0.2 第一批协议核心已提交（commit `2a64d5c`）；第二批凭据导入与系统安全存储已提交（commit `7415223`）；第三批只读请求/响应客户端已落地，原生网络层与云端 provider 待接入。
 
 ## v0.1 — 原生三端骨架（已完成）
 
@@ -56,6 +56,15 @@
 - [x] HarmonyOS：ArkTS 编译与 debug HAP 构建通过
 - [ ] Apple：Keychain 与弹层在 macOS / Xcode 上首次编译、运行验证
 - [ ] 三端凭据存储的自动化测试（Android Instrumentation、HarmonyOS Hypium、Apple 模拟器测试）
+
+**已完成的第三批（2026-12-16）**
+
+- [x] 三端协议传输抽象：`ProtocolTransport`、`ProtocolEnvironment`、`ProtocolError` 与可注入配置
+- [x] 三端只读客户端：车辆列表、`sdk_token` 换取与过期读取、TSP 车况请求
+- [x] 共享请求向量 `protocol/vectors/request-vectors.json` 与合成响应包 `protocol/fixtures/cloud-responses.json`
+- [x] Android：读取共享夹具的 JUnit 测试通过（请求构造、签名、响应解析、认证/业务/格式/HTTP 错误）
+- [x] HarmonyOS / Apple：实现与测试已加入，HarmonyOS 编译与 HAP 构建通过，Apple 待 macOS 运行
+- [ ] 原生 HTTP transport 与三端云端只读 provider、字段映射、UI 数据源切换
 
 **范围**
 
