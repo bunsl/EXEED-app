@@ -202,6 +202,11 @@ xcodebuild -project ExeedApp.xcodeproj -scheme ExeedApp \
 - [里程碑路线图](docs/roadmap.md)
 - 设计源文件：[车辆线稿（深色）](design/car-sketch-dark.svg)、[车辆线稿（浅色）](design/car-sketch-light.svg)、[应用图标](design/app-icon.svg)
 
-## 许可证与参考边界
+## 许可
 
-本仓库暂未选择开源许可证。参考仓库的许可证各自独立：`chery-cloud-sdk` 为 MIT，`EXEED-Ha` 为 PolyForm Noncommercial 1.0.0，`exeed_app` 未声明许可证。本仓库的 Swift、Kotlin、ArkTS、资源与文档为独立实现；后续若引入第三方代码，需要在对应变更中写明来源、版本与许可证影响。
+除另有说明外，本仓库中由作者编写的 Swift、Kotlin、ArkTS 源码、资源与文档采用 **PolyForm Noncommercial License 1.0.0**（SPDX：`PolyForm-Noncommercial-1.0.0`）。
+
+- 许可证全文：[LICENSE](LICENSE)
+- 官方文本与说明：<https://polyformproject.org/licenses/noncommercial/1.0.0>
+- 本许可证仅授予非商业用途的版权与专利许可；商业使用不在授权范围内，需另行取得版权方许可。
+- 第三方依赖与参考项目仍遵循各自许可证：`chery-cloud-sdk` 为 MIT，`EXEED-Ha` 为 PolyForm Noncommercial 1.0.0，`exeed_app` 未声明许可证。本仓库的 Swift、Kotlin、ArkTS、资源与文档为独立实现，不复制上述参考项目的源码；后续若引入第三方代码，需要在对应变更中写明来源、版本与许可证影响。

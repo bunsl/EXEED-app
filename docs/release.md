@@ -18,6 +18,7 @@ Android 与 Apple 任务并行，Release 任务在两处都成功后执行。Har
   - `SHA256SUMS-android.txt`、`SHA256SUMS-ios.txt`
 - 本地下载后复核校验和与 Release 资产一致；`apksigner verify` 确认 debug APK 签名有效、release APK 未签名。
 - Android release 未签名是因为该次运行没有配置 Android 签名 Secrets；debug APK 可直接安装，适合验证。配置四个签名 Secrets 后，后续标签会生成已签名的 `EXEED-<version>-android-release.apk`。
+- 该版本发布时仓库尚未采用 PolyForm Noncommercial License 1.0.0，因此已发布的 v0.2.0 附件不含 `LICENSE`；当前工作流已会随新 Release 上传许可证全文。
 
 ## 触发发布
 
@@ -42,6 +43,7 @@ git push origin v0.2.0
 | Android | `EXEED-<version>-android-release.apk` | 仅在配置完整签名 Secrets 时生成并 `apksigner verify` |
 | Apple | `EXEED-<version>-ios-unsigned.ipa` | macOS runner 上 XCTest 与 unsigned archive 构建通过后打包；安装前需要重签名 |
 | 校验 | `SHA256SUMS-android.txt`、`SHA256SUMS-ios.txt` | 发布任务会再次执行 `sha256sum -c` |
+| 通用 | `LICENSE` | 当前工作流运行所用提交的 PolyForm Noncommercial License 1.0.0 全文 |
 
 工作流同时上传 Actions Artifacts（名称 `android-<ref>`、`apple-<ref>`），保留默认期限；GitHub Release 资产是正式发布产物。
 

@@ -224,6 +224,7 @@ jobs:
 
           - ${ANDROID_SIGNING_LINE}
           - 协议参数默认留空；只有配置了对应的 GitHub Actions Secrets 才会注入构建。未配置时应用默认使用演示数据，云端只读开关需要协议参数和 eApp token。
+          - 许可证：PolyForm Noncommercial License 1.0.0；全文随 Release 的 LICENSE 附件提供。
           - 自动刷新仅在应用前台运行期间执行；三套主题默认使用“自动”。
           - 构建日志：${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 
@@ -232,6 +233,11 @@ jobs:
           - unsigned 产物不适用于正式分发。
           - 如果配置了 Android 签名 Secrets，请同时配置 ANDROID_KEYSTORE_BASE64、ANDROID_KEYSTORE_PASSWORD、ANDROID_KEY_ALIAS 和 ANDROID_KEY_PASSWORD。
           EOF
+      - name: Add license to release assets
+        run: |
+          set -euo pipefail
+          cp LICENSE dist/LICENSE
+          ls -lh dist/LICENSE
       - name: Create or update GitHub Release
         env:
           GH_TOKEN: ${{ github.token }}
