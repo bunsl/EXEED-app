@@ -111,11 +111,13 @@ jobs:
           set -euo pipefail
           UDID="$(xcrun simctl list devices available -j | python3 -c 'import json,sys; devices=json.load(sys.stdin)["devices"]; candidates=[d for group in devices.values() for d in group if d.get("isAvailable") and "iPhone" in d.get("name", "")]; print(candidates[0]["udid"] if candidates else "")')"
           if [ -z "$UDID" ]; then
-            echo "No available iPhone simulator found"
+            echo "::error::No available iPhone simulator found"
             exit 1
           fi
           echo "Using simulator $UDID"
-          xcodebuild test \
+          bash "$GITHUB_WORKSPACE/.github/scripts/run-with-annotations.sh" \
+            "$RUNNER_TEMP/xcodebuild-test.log" \
+            xcodebuild test \
             -project ExeedApp.xcodeproj \
             -scheme ExeedApp \
             -configuration Debug \
@@ -139,7 +141,9 @@ jobs:
           EXEED_TSP_BASE_URL: ${{ secrets.EXEED_TSP_BASE_URL }}
         run: |
           set -euo pipefail
-          xcodebuild archive \
+          bash "$GITHUB_WORKSPACE/.github/scripts/run-with-annotations.sh" \
+            "$RUNNER_TEMP/xcodebuild-archive.log" \
+            xcodebuild archive \
             -project ExeedApp.xcodeproj \
             -scheme ExeedApp \
             -configuration Release \
