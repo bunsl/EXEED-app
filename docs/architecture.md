@@ -164,7 +164,7 @@ export interface VehicleProvider {
 | Android | Android Keystore AES-256-GCM 密钥加密 token，密文与 IV 写入应用私有 SharedPreferences | 已实现 `AndroidTokenStore`；明文不落盘；`allowBackup=false` 已设置 |
 | HarmonyOS | Asset Store Kit（`@kit.AssetStoreKit`），`DEVICE_FIRST_UNLOCKED` | 已实现 `AssetTokenStore`；不写明文 preferences；日志与错误上报脱敏 |
 
-三端均已交付“连接与外观”入口：从顶部设置按钮打开，可粘贴 eApp token、校验 JWT 与过期时间、保存到系统安全存储并清除；同一弹层还提供“演示数据 / 云端只读”数据源选择、深色 / 白天 / 自动三套外观和自动刷新开关。云端选项在缺少协议参数或 token 时禁用。选择云端后会显示加载态，并在网络、认证或响应异常时显示错误态与“重试 / 打开凭据设置 / 使用演示数据”操作；成功时展示真实映射结果并提供手动刷新。Android 模拟器已验证凭据持久化、数据源切换、协议参数缺失态、云端网络错误态、回退演示数据、主题切换与重启持久化，以及自动刷新开关落盘；HarmonyOS 通过编译与 HAP 构建；Apple 待 macOS 运行验证。
+三端均已交付“连接与外观”入口：从顶部设置按钮打开，可粘贴 eApp token、校验 JWT 与过期时间、保存到系统安全存储并清除；同一弹层还提供“演示数据 / 云端只读”数据源选择、深色 / 白天 / 自动三套外观和自动刷新开关。云端选项在缺少协议参数或 token 时禁用。选择云端后会显示加载态，并在网络、认证或响应异常时显示错误态与“重试 / 打开凭据设置 / 使用演示数据”操作；成功时展示真实映射结果并提供手动刷新。Android 模拟器已验证凭据持久化、数据源切换、协议参数缺失态、云端网络错误态、回退演示数据、主题切换与重启持久化，以及自动刷新开关落盘；Apple 已由 GitHub Actions macOS runner 执行 XCTest 并生成 unsigned IPA；HarmonyOS 通过编译与 HAP 构建，未在模拟器/真机运行。
 
 ### 4.2 App 级协议参数
 
@@ -234,9 +234,9 @@ export interface VehicleProvider {
 | --- | --- |
 | Android 构建与测试 | 已通过：`assembleDebug`、32 项 `testDebugUnitTest`；模拟器验证首页、功能页、凭据存储、数据源切换、云端错误态、主题切换/持久化与自动刷新开关 |
 | HarmonyOS 构建 | 已通过：debug `assembleHap`，生成未签名 HAP；尚未运行到模拟器 / 真机 |
-| Apple 构建 | 当前环境没有 Xcode；只能提供工程配置、Swift 源码与 XCTest，需在 macOS 上首次构建验证 |
-| 协议签名与 token 工具 | 三端已实现并共享合成向量；Android JUnit 通过、HarmonyOS 编译通过、Apple XCTest 待 macOS 运行 |
-| 本机凭据导入与存储 | 三端已实现；Android 模拟器验证导入、Keystore 密文落盘、重启读取、清除；HarmonyOS 编译通过；Apple 待 macOS 运行 |
+| Apple 构建 | GitHub Actions `macos-15` runner 已通过 XcodeGen、模拟器 XCTest 与 unsigned archive/IPA 构建；Windows 本地未直接运行 Xcode |
+| 协议签名与 token 工具 | 三端已实现并共享合成向量；Android JUnit 通过、HarmonyOS 编译通过、Apple XCTest 已在 GitHub Actions macOS runner 通过 |
+| 本机凭据导入与存储 | 三端已实现；Android 模拟器验证导入、Keystore 密文落盘、重启读取、清除；HarmonyOS 编译通过；Apple 已随 XCTest 在 macOS runner 编译通过，Keychain 运行时待真机/模拟器验证 |
 | 主题与自动刷新 | Android 调色板与对比度测试通过，模拟器验证浅色 / 深色 / 自动与开关持久化；真实 60 秒网络轮询与 Apple / HarmonyOS 运行态待验证 |
 | 真实云端接入 | v0.2 代码与 UI 已接入，需配置协议参数并导入 token；尚未在真实账号上联调 |
 | token 过期 / 无效 | 导入阶段拒绝非 JWT / 无 `exp` / 已过期 token；TSP 认证失败时自动换取一次 `sdk_token` 并重试，仍失败则提示重新导入；eApp token 失效不自动循环 |
@@ -245,7 +245,7 @@ export interface VehicleProvider {
 
 测试策略：
 
-- Apple：`ExeedCoreTests` 覆盖演示数据、格式化、签名向量、token 规范化、协议客户端与字段映射；首次在 macOS 构建时补齐 scheme 与模拟器测试验证。
+- Apple：`ExeedCoreTests` 覆盖演示数据、格式化、签名向量、token 规范化、协议客户端与字段映射；已在 GitHub Actions 的 macOS runner 通过 XcodeGen、模拟器 XCTest 和 unsigned archive 构建。
 - Android：JUnit 覆盖演示 provider 的契约字段、时间派生与未知车辆错误，时间 / 数字 / 胎压格式化，签名向量、token 规范化、协议客户端、字段映射、云端 Provider、transport 与主题解析/对比度；系统安全存储、数据源切换、主题与自动刷新开关通过模拟器手工验证，Instrumentation 自动化待补。
 - HarmonyOS：当前依赖 ArkTS 编译与 HAP 打包；协议工具与 Asset Store 封装已实现，运行测试待加入 Hypium 或等价框架。
 - 三端共同：以 `protocol/fixtures/` 为基准补契约测试；真实账号测试显式 opt-in，不进入默认 CI。

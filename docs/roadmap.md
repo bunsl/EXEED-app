@@ -93,7 +93,8 @@
 - [x] 云端成功态展示映射后的车况并提供手动刷新
 - [x] Android 与 HarmonyOS 声明网络权限；默认仍为演示数据
 - [x] Android 模拟器验证协议参数缺失态、数据源切换、云端网络错误态与回退演示数据
-- [ ] Apple 与 HarmonyOS 的 UI 数据源切换需在 macOS / DevEco 运行环境验证
+- [x] Apple UI 数据源切换已随 GitHub Actions macOS XCTest 与 IPA 构建编译通过
+- [ ] Apple 与 HarmonyOS 的 UI 数据源切换需在真机/模拟器运行验证
 - [x] 默认 60 秒自动刷新与关闭开关（前台运行期间）
 - [ ] 后台刷新策略
 
@@ -104,7 +105,8 @@
 - [x] Android 主题解析与对比度单元测试：32 项测试通过；模拟器验证自动浅色、深色切换、设置界面、重启持久化与开关状态保存
 - [x] Android / HarmonyOS 编译与 HarmonyOS HAP 构建通过
 - [x] 文档：[themes.md](themes.md)、截图与配置说明
-- [ ] Apple 主题与自动刷新需在 macOS 上编译运行验证
+- [x] Apple 主题与自动刷新已随 XCTest / unsigned IPA 在 GitHub Actions macOS runner 编译通过
+- [ ] Apple 主题与自动刷新需在真机/模拟器观察运行表现
 - [ ] HarmonyOS 主题需在 DevEco 运行环境验证
 - [ ] 真实 60 秒云端轮询与认证失败后的周期重试需在真实账号联调
 

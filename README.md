@@ -53,11 +53,11 @@
 - 包标识暂用 `com.example.exeed`；正式签名与发布前需要替换。
 - 三套主题：深色、白天与自动。自动模式在本地时间 06:00–18:00 使用浅色，其余时间使用深色；强调色按电量在青、蓝、琥珀之间切换。配色规则与实测对比度见 [themes.md](docs/themes.md)。
 
-**v0.2 进行中：** 三端已加入协议核心（eApp / TSP 签名、token 规范化与 JWT `exp` 读取）、只读请求/响应客户端（车辆列表、`sdk_token` 换取、车况请求）、本机凭据导入、字段映射、原生 HTTP transport 与只读云端 Provider，以及“演示数据 / 云端只读”数据源切换、加载/错误状态、手动刷新、默认开启且可关闭的 60 秒自动刷新和三套主题。协议参数通过构建环境注入，见 [configuration.md](docs/configuration.md)。Android 现为 32 项单元测试通过，模拟器验证了数据源切换、云端错误态、主题切换/持久化与刷新开关；HarmonyOS 编译与 HAP 构建通过；Apple 测试已添加、待在 macOS 上运行。剩余主要是 Apple / HarmonyOS 运行验证与真实账号联调。
+**v0.2.0：** 三端已加入协议核心（eApp / TSP 签名、token 规范化与 JWT `exp` 读取）、只读请求/响应客户端（车辆列表、`sdk_token` 换取、车况请求）、本机凭据导入、字段映射、原生 HTTP transport 与只读云端 Provider，以及“演示数据 / 云端只读”数据源切换、加载/错误状态、手动刷新、默认开启且可关闭的 60 秒自动刷新和三套主题。协议参数通过构建环境注入，见 [configuration.md](docs/configuration.md)。Android 32 项单元测试通过，模拟器验证了数据源切换、云端错误态、主题切换/持久化与刷新开关；Apple 在 GitHub Actions 的 macOS runner 上完成 XCTest 与 unsigned IPA 构建；HarmonyOS 仍为本地 ArkTS 编译与 HAP 构建，未上真机/模拟器。剩余主要是真实账号联调、Android/HarmonyOS 运行态补充验证。
 
 ## GitHub Actions 发布
 
-`.github/workflows/release.yml` 在推送到 `main` 时构建验证 Android 与 Apple，在推送 `v*` 标签时发布 GitHub Release。Android 提供 debug APK 与 release APK（配置签名 Secrets 后生成签名包，否则为 unsigned）；Apple 在 macOS runner 上运行 XCTest 并生成 unsigned IPA。HarmonyOS HAP 暂不包含在 GitHub 自动构建中，原因、所需 Secrets 与手动触发方式见 [release.md](docs/release.md)。
+`.github/workflows/release.yml` 在推送到 `main` 时构建验证 Android 与 Apple，在推送 `v*` 标签时发布 GitHub Release。Android 提供 debug APK 与 release APK（配置签名 Secrets 后生成签名包，否则为 unsigned）；Apple 在 macOS runner 上运行 XCTest 并生成 unsigned IPA。HarmonyOS HAP 暂不包含在 GitHub 自动构建中，原因、所需 Secrets 与手动触发方式见 [release.md](docs/release.md)。Apple 任务已在 workflow run #3 通过；完整产物见对应 Release。
 
 ## 架构
 

@@ -66,7 +66,7 @@ Android 在 `ThemeTest` 中通过 JUnit 检查了 8 组调色板和 10 组前景
 | 平台 | 实现 | 状态更新 | 验证 |
 | --- | --- | --- | --- |
 | Android | `ExeedThemeState` + 动态计算的 `ExeedColors`；系统栏明暗图标同步 | `ExeedApp` 监听主题选择、当前 SOC、分钟计时器 | 单元测试；模拟器验证深色 / 白天 / 自动、重启持久化与设置界面 |
-| Apple | `@Observable ThemeState.shared` + 计算型 `Theme` 令牌；移除 Info.plist 强制 Dark | `RootView` 监听主题、SOC、分钟计时器，`.preferredColorScheme` 随主题变化 | 仅源码审查；待在 macOS 编译运行 |
+| Apple | `@Observable ThemeState.shared` + 计算型 `Theme` 令牌；移除 Info.plist 强制 Dark | `RootView` 监听主题、SOC、分钟计时器，`.preferredColorScheme` 随主题变化 | GitHub Actions macOS runner 编译与 XCTest 通过；主题的界面运行时表现待真机/模拟器实测 |
 | HarmonyOS | `AppStorage('themePalette')` 不可变调色板快照 + 各组件 `@StorageProp`；`resolveThemePalette` 纯函数 | `Index` 读取偏好、当前 SOC 和分钟计时器后写入新快照 | ArkTS 编译与 HAP 构建通过；未在真机/模拟器运行 |
 
 实现位置：

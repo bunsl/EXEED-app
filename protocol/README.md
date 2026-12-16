@@ -85,7 +85,7 @@ v0.2 第一版映射表见 [field-mapping.md](field-mapping.md)：只映射 `con
 
 | 平台 | 客户端实现 | 测试 |
 | --- | --- | --- |
-| Apple | `apps/apple/ExeedCore/Protocol/ProtocolTypes.swift`、`ExeedCloudClient.swift`、`SystemProtocolEnvironment.swift` | `ExeedCoreTests/ExeedCloudClientTests.swift`（待 macOS 运行） |
+| Apple | `apps/apple/ExeedCore/Protocol/ProtocolTypes.swift`、`ExeedCloudClient.swift`、`SystemProtocolEnvironment.swift` | `ExeedCoreTests/ExeedCloudClientTests.swift`（GitHub Actions macOS XCTest 已通过） |
 | Android | `apps/android/app/src/main/java/com/example/exeed/protocol/ProtocolTypes.kt`、`ExeedCloudClient.kt`、`SystemProtocolEnvironment.kt` | `app/src/test/java/com/example/exeed/ExeedCloudClientTest.kt`，读取共享夹具，JUnit 通过 |
 | HarmonyOS | `apps/harmony/entry/src/main/ets/protocol/ProtocolTypes.ets`、`ExeedCloudClient.ets`、`SystemProtocolEnvironment.ets` | 随 ArkTS 编译与 HAP 构建验证 |
 
@@ -102,7 +102,7 @@ v0.2 第一版映射表见 [field-mapping.md](field-mapping.md)：只映射 `con
 ## v0.2 还需要补充的内容
 
 1. 后台刷新与生命周期策略。
-2. Apple 与 HarmonyOS 运行验证、真实账号联调；继续扩充已确认字段映射。
+2. Apple 与 HarmonyOS 界面运行验证、真实账号联调；继续扩充已确认字段映射。
 3. 日志脱敏与抓包验证的自动化检查。
 
 ## 安全规则
