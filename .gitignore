@@ -1,0 +1,37 @@
+# Apple / Xcode
+.DS_Store
+DerivedData/
+*.xcuserstate
+xcuserdata/
+Pods/
+.build/
+.swiftpm/
+apps/apple/*.xcodeproj/
+
+# Android / Gradle
+.gradle/
+**/build/
+local.properties
+*.iml
+.idea/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# HarmonyOS / DevEco
+.hvigor/
+oh_modules/
+**/.preview/
+**/.cxx/
+**/.test/
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+*.local
+*.session
+
+# Logs and tooling
+*.log
+pnpm-debug.log*

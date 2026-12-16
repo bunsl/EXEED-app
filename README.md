@@ -1,0 +1,196 @@
+# 星途智控 · EXEED Control
+
+面向 EXEED 车主的 **Apple / Android / HarmonyOS 原生三端**。本项目不做网页版、PWA、WebView 外壳或后端服务：三端各自使用原生语言、原生界面和系统安全存储，共享一份语言无关的协议契约与合成测试数据。
+
+当前为 **v0.1.0 初始化里程碑**：三端工程骨架、深色首页、六个一级导航、演示数据链路和模块预览页已完成；真实云端接入与车控写操作尚未启用。
+
+> 非官方项目，与奇瑞、星途、雄狮无隶属关系。仅用于本人车辆或已获授权的账号。
+
+| Android · 首页（演示数据） | Android · 控车规划页 |
+| --- | --- |
+| <img src="docs/images/android-home-v0.1.webp" width="280" alt="Android 模拟器截图：深色首页、车辆线稿、续航与状态摘要" /> | <img src="docs/images/android-control-v0.1.webp" width="280" alt="Android 模拟器截图：控车模块路线图与未启用状态" /> |
+
+以上是 Android 模拟器实拍；Apple 与 HarmonyOS 的视觉和交互按同一套设计语言实现，当前环境没有生成它们的截图。
+
+## 为什么采用“一套协议契约 + 三端原生”
+
+- 参考 SDK `chery-cloud-sdk` 本身就提供 Swift、Kotlin、ArkTS 三端实现，与本项目目标平台一一对应。
+- token 存储、安全区、状态栏、系统图标、后台刷新以及未来可能涉及的 BLE / UWB 能力，都依赖各平台原生 API。
+- 不押注跨平台框架在 HarmonyOS NEXT 上的适配层；三端分别实现，代价是界面与测试需要维护三份。
+- 不做后端意味着协议请求从设备直接发出，app 级协议参数会随客户端分发；用户 token 则只保存在系统安全存储中。这是与参考原生 SDK 相同的取舍，详见 [架构文档](docs/architecture.md)。
+
+## 参考仓库结论
+
+详细分析见 [reference-analysis.md](docs/reference-analysis.md)。
+
+| 仓库 | 价值 | 本项目采用 | 边界 |
+| --- | --- | --- | --- |
+| [chery-cloud-sdk](https://github.com/q10283245/chery-cloud-sdk) | 非官方奇瑞云端协议 SDK（MIT），含 Swift / Kotlin / ArkTS 原生 SDK、协议目录、回执语义与离线向量 | 作为三端 SDK 分层与车控回执的范本：provider 边界、能力目录、`accepted` 不等于成功、结果不确定时不自动重发 | README 与 Python 部分当前不含 EXEED / 星途 eApp 适配；BLE 钥匙不在其公开范围；不直接当作 EXEED 云端实现 |
+| [EXEED-Ha](https://github.com/hxxbcv/EXEED-Ha) | Home Assistant 只读集成，验证了 eApp + NTSP/TSP 车况链路、119 个车况字段与 token 刷新 | 作为 v0.2 三端云端只读适配器的协议参考：eApp / TSP 签名、`sdk_token` 换取、缓存快照与时间语义、未确认枚举保留 | 只读，无车控；首次认证依赖手动导入 eApp token；仅验证过有限车型；PolyForm Noncommercial 许可证，不复制源码 |
+| [exeed_app](https://github.com/yingpwu/exeed_app) | 单文件 HTML 原型，含六个模块、49 路径 / 55 操作 / 22 schema 的设计稿 | 作为界面与功能信息架构参考：深色科技感、430px 手机节奏、线稿车辆、底部六栏、三套主题、清晰标注功能阶段 | 数据、控车、摄像头与报告都是模拟；接口文档不是车厂 API；仓库未声明许可证，不复制 HTML、CSS、脚本或图片 |
+
+由此确定三条规则：
+
+1. **只做原生 App**：v0.1 起不包含任何 Web 前端、PWA、WebView 或 BFF 代码。
+2. **先只读、再写操作**：v0.2 做设备端云端只读 provider；v0.3 才逐动作开放写操作。
+3. **原型不等于协议**：数字钥匙、摄像头、ADAS 报告等继续留在路线图，不用演示数据伪装成已实现。
+
+## 平台现状
+
+| 平台 | 技术栈 | v0.1 内容 | 本地验证 |
+| --- | --- | --- | --- |
+| Apple | Swift 5 语言模式、SwiftUI、iOS 17+、XcodeGen | SwiftUI 应用外壳 + `ExeedCore` framework + XCTest；同一套首页和功能预览页 | 工程配置与源码已创建；当前环境为 Windows，未执行 Xcode 构建 |
+| Android | Kotlin 2.0.21、Jetpack Compose（BOM 2024.12.01）、AGP 8.7.2、minSdk 26、compileSdk / targetSdk 35 | 单 Activity、六个底部 Tab、Compose 首页、功能预览页、Provider 与单元测试 | `assembleDebug` 与 `testDebugUnitTest` 通过；Android 模拟器安装、启动、切换 Tab 与截图验证 |
+| HarmonyOS | ArkTS、ArkUI、HarmonyOS 6.0.1（API 21）、DevEco Studio 6.0.1、Hvigor 6.21.1 | 单 Ability、ArkUI 首页、六个底部 Tab、`SymbolGlyph` 系统图标、Provider 与功能预览页 | `assembleHap` debug 构建通过，生成未签名 HAP；未执行真机 / 模拟器运行 |
+
+三端共同点：
+
+- 首页展示相同的合成数据：星途 ET5、综合续航 1,180 km、SOC 68%、已上锁 / 车窗全关 / 后备箱已关等。
+- 六个一级导航：首页、控车、充电、报告、钥匙、安防；后五个页面显示里程碑与计划能力，不存在可点击的假车控。
+- 无网络权限 / 无网络请求，不包含真实账号、VIN、位置或 token。
+- 包标识暂用 `com.example.exeed`；正式签名与发布前需要替换。
+- 仅实现深色主题；白天与“电量 × 时段”自动配色在 v0.2 补齐到三端。
+
+## 架构
+
+```mermaid
+flowchart TB
+  subgraph Apple["Apple · SwiftUI / Swift"]
+    AUI["视图与导航"] --> ACore["ExeedCore: 模型 + Provider"]
+    ACore -. "v0.2" .-> ACloud["EXEED 云端只读客户端"]
+    ACloud -.-> AStore["Keychain"]
+  end
+
+  subgraph Android["Android · Kotlin / Compose"]
+    DUI["视图与导航"] --> DCore["model + VehicleProvider"]
+    DCore -. "v0.2" .-> DCloud["EXEED 云端只读客户端"]
+    DCloud -.-> DStore["Keystore / 加密偏好"]
+  end
+
+  subgraph Harmony["HarmonyOS · ArkTS / ArkUI"]
+    HUI["视图与导航"] --> HCore["model + VehicleProvider"]
+    HCore -. "v0.2" .-> HCloud["EXEED 云端只读客户端"]
+    HCloud -.-> HStore["HUKS / 加密存储"]
+  end
+
+  Contract["protocol/ 共享契约与合成夹具"] -.-> ACore
+  Contract -.-> DCore
+  Contract -.-> HCore
+
+  ACloud -.-> EApp["eApp 网关"]
+  ACloud -.-> TSP["NTSP / TSP"]
+  DCloud -.-> EApp
+  DCloud -.-> TSP
+  HCloud -.-> EApp
+  HCloud -.-> TSP
+```
+
+每端都保持 UI → 领域模型 / Provider 的单向依赖：
+
+- **UI 层**（SwiftUI / Compose / ArkUI）只读取规范模型和调用 `VehicleProvider`。
+- **Provider 层**定义车辆列表与状态读取契约；v0.1 只有 `MockVehicleProvider`。
+- **协议适配层**在 v0.2 加入，负责 eApp / TSP 签名、token 刷新、字段归一化；它不依赖 UI。
+- **共享契约**放在 `protocol/`，约束三端字段命名、时间与隐私语义，不共享运行时代码。
+
+完整设计见 [architecture.md](docs/architecture.md)。
+
+## 目录结构
+
+```text
+.
+├─ apps/
+│  ├─ apple/                  XcodeGen 配置、SwiftUI 应用、ExeedCore、XCTest
+│  ├─ android/                Gradle 工程、Compose 应用、Provider、JUnit 测试
+│  └─ harmony/                DevEco 工程、ArkTS 页面、Provider、资源
+├─ protocol/                  共享只读契约与合成夹具
+├─ design/                    自有车辆线稿、应用图标源文件与导出 PNG
+├─ docs/                      参考分析、架构、路线图、Android 实拍
+└─ .editorconfig / .gitignore
+```
+
+## 快速开始
+
+### Android
+
+要求 JDK 17、Android SDK 35，`ANDROID_HOME` 指向 SDK。
+
+```powershell
+cd apps/android
+.\gradlew.bat :app:assembleDebug :app:testDebugUnitTest
+```
+
+APK：`apps/android/app/build/outputs/apk/debug/app-debug.apk`。也可以直接用 Android Studio 打开 `apps/android`。
+
+### HarmonyOS
+
+用 DevEco Studio 6.0.1 打开 `apps/harmony`，等待同步完成后选择 `entry` 运行。
+
+命令行构建需要 JDK 17 的 `bin` 在 `PATH` 中（否则打包阶段会报 `spawn java ENOENT`），并设置 HarmonyOS SDK 路径：
+
+```powershell
+cd apps/harmony
+$env:DEVECO_SDK_HOME = '<DevEco Studio 安装目录>\sdk'
+$env:NODE_HOME = '<DevEco Studio 安装目录>\tools\node'
+$env:Path = "$env:JAVA_HOME\bin;$env:Path"
+
+& '<DevEco Studio 安装目录>\tools\hvigor\bin\hvigorw.bat' assembleHap `
+  --mode module -p module=entry -p product=default -p buildMode=debug --no-daemon
+```
+
+未签名 HAP：`apps/harmony/entry/build/default/outputs/default/entry-default-unsigned.hap`。真机运行前在 DevEco Studio 中配置调试签名。
+
+### Apple
+
+需要 macOS 14+、Xcode 16+、[XcodeGen](https://github.com/yonaskolb/XcodeGen)（`brew install xcodegen`）。
+
+```bash
+cd apps/apple
+xcodegen generate
+open ExeedApp.xcodeproj
+```
+
+命令行构建与测试：
+
+```bash
+xcodebuild -project ExeedApp.xcodeproj -scheme ExeedApp \
+  -destination 'platform=iOS Simulator,name=iPhone 16' build
+
+xcodebuild -project ExeedApp.xcodeproj -scheme ExeedApp \
+  -destination 'platform=iOS Simulator,name=iPhone 16' test
+```
+
+`.xcodeproj` 由 `project.yml` 生成，不提交到仓库。模拟器名称以本机 Xcode 可用设备为准。
+
+## 路线图
+
+完整验收标准与风险见 [roadmap.md](docs/roadmap.md)。
+
+| 版本 | 目标 | 关键门槛 |
+| --- | --- | --- |
+| **v0.1** 当前 | 三端原生骨架与演示数据 | 六页导航、统一视觉、三套 Provider、Android / HarmonyOS 构建、Android 实机截图、Apple 工程配置 |
+| **v0.2** | 三端设备端云端只读接入 | 独立实现 eApp / NTSP 签名；手动导入 eApp token 并保存在 Keychain / Keystore / HUKS；统一字段映射；未确认枚举保留；三套主题补齐；默认 60 秒轮询与新鲜度展示 |
+| **v0.3** | 受控写操作 | 动作能力目录、车型校验、异步回执、幂等键、结果未知状态、审计；未验证动作保持关闭；三端行为一致 |
+| **v0.4** | 能量、行程与报告 | 只使用云端真实返回的数据；没有接口的模块继续留空并注明依赖 |
+| **v0.5** | 发布加固 | App Store / Google Play / AppGallery 签名与隐私清单、后台刷新、离线只读快照、Deep Link、可选的桌面 Widget；发布说明与回滚流程 |
+
+**延后或独立立项**：BLE / UWB 数字钥匙、千里眼视频流、ADAS 介入分析、多租户账号、未确认的 eApp 短信或密码登录。
+
+## 安全与隐私约定
+
+- 用户 token 只进入系统安全存储：Apple Keychain、Android Keystore / 加密偏好、HarmonyOS HUKS / 加密存储；不写日志、不写入代码仓库。
+- 完整 VIN、精确位置、手机号、协议签名与上游原始响应不进入日志或错误上报；界面默认只显示 VIN 后六位或完全不展示。
+- app 级协议参数随客户端分发，按公开参考 SDK 的同类做法处理为可被逆向量取的配置，不作为用户凭据；仓库只放占位值与合成测试向量。
+- 只读先行；写操作逐项验证，失败或超时保留原请求标识，不自动重试。演示数据与真实数据在界面和模型中都要可区分。
+- 不提交真实抓包、账号信息、车辆位置和第三方受限源码。
+
+## 共享资产与文档
+
+- [共享协议契约](protocol/README.md) 与 [合成车辆状态](protocol/fixtures/demo-status.json)
+- [参考仓库分析](docs/reference-analysis.md)
+- [架构与边界](docs/architecture.md)
+- [里程碑路线图](docs/roadmap.md)
+- 设计源文件：[车辆线稿（深色）](design/car-sketch-dark.svg)、[车辆线稿（浅色）](design/car-sketch-light.svg)、[应用图标](design/app-icon.svg)
+
+## 许可证与参考边界
+
+本仓库暂未选择开源许可证。参考仓库的许可证各自独立：`chery-cloud-sdk` 为 MIT，`EXEED-Ha` 为 PolyForm Noncommercial 1.0.0，`exeed_app` 未声明许可证。本仓库的 Swift、Kotlin、ArkTS、资源与文档为独立实现；后续若引入第三方代码，需要在对应变更中写明来源、版本与许可证影响。

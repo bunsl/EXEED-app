@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 220" width="520" height="220">
+  <defs>
+    <linearGradient id="stroke" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#3aa8ff"/>
+      <stop offset=".58" stop-color="#00e5c0"/>
+      <stop offset="1" stop-color="#00e5c0"/>
+    </linearGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#00e5c0" stop-opacity=".14"/>
+      <stop offset=".62" stop-color="#3aa8ff" stop-opacity=".06"/>
+      <stop offset="1" stop-color="#05080b" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="glow" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#00e5c0" stop-opacity=".24"/>
+      <stop offset="1" stop-color="#00e5c0" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="264" cy="197" rx="212" ry="16" fill="url(#glow)"/>
+  <ellipse cx="264" cy="198" rx="170" ry="2" fill="#00e5c0" fill-opacity=".38"/>
+  <g fill="none" stroke="url(#stroke)" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M54 149 C59 130 83 118 121 111 L170 72 C188 63 208 58 234 57 L330 57 C362 58 389 65 412 81 L450 107 C470 113 484 127 485 148 L482 158 L53 158 Z" fill="url(#body)"/>
+    <path d="M155 101 L187 74 C196 67 208 64 221 63 L241 63 L241 101 Z" fill="#00e5c0" fill-opacity=".09" stroke-opacity=".8"/>
+    <path d="M253 63 L318 63 L318 101 L253 101 Z" fill="#00e5c0" fill-opacity=".09" stroke-opacity=".8"/>
+    <path d="M330 63 L346 63 C367 64 385 70 399 82 L422 101 L330 101 Z" fill="#00e5c0" fill-opacity=".09" stroke-opacity=".8"/>
+    <path d="M249 104 L249 154" stroke-opacity=".32"/>
+    <path d="M325 104 L325 154" stroke-opacity=".32"/>
+    <path d="M70 137 L470 137" stroke-opacity=".22"/>
+    <path d="M65 128 L113 123" stroke-width="3.2"/>
+    <path d="M460 126 L484 129" stroke-width="3.2"/>
+    <path d="M279 117 L294 117" stroke-opacity=".52"/>
+    <path d="M365 117 L380 117" stroke-opacity=".52"/>
+    <path d="M119 113 L169 72 C185 63 205 59 234 58 L329 58 C358 59 383 65 405 79" stroke-opacity=".28"/>
+    <circle cx="148" cy="158" r="36" fill="#0c1319"/>
+    <circle cx="148" cy="158" r="36"/>
+    <circle cx="148" cy="158" r="22" stroke-opacity=".82"/>
+    <circle cx="148" cy="158" r="15" fill="#00e5c0" fill-opacity=".1" stroke-opacity=".42"/>
+    <circle cx="148" cy="158" r="3.4" fill="#00e5c0" stroke="none"/>
+    <circle cx="397" cy="158" r="36" fill="#0c1319"/>
+    <circle cx="397" cy="158" r="36"/>
+    <circle cx="397" cy="158" r="22" stroke-opacity=".82"/>
+    <circle cx="397" cy="158" r="15" fill="#00e5c0" fill-opacity=".1" stroke-opacity=".42"/>
+    <circle cx="397" cy="158" r="3.4" fill="#00e5c0" stroke="none"/>
+  </g>
+</svg>

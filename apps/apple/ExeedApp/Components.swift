@@ -1,0 +1,174 @@
+import SwiftUI
+import ExeedCore
+
+struct EyebrowText: View {
+    let text: String
+
+    var body: some View {
+        Text(text.uppercased())
+            .font(.system(size: 10, weight: .semibold))
+            .tracking(1.1)
+            .foregroundStyle(Theme.textMuted)
+    }
+}
+
+struct PhaseChip: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .font(.system(size: 9.5, weight: .medium, design: .monospaced))
+            .foregroundStyle(Theme.accent)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 4)
+            .background(Theme.accentSoft, in: Capsule())
+            .overlay(Capsule().stroke(Theme.accent.opacity(0.25), lineWidth: 1))
+            .fixedSize()
+    }
+}
+
+struct MiniTag: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
+            .font(.system(size: 9.5))
+            .foregroundStyle(Theme.textMuted)
+            .padding(.horizontal, 6)
+            .padding(.vertical, 1)
+            .overlay(Capsule().stroke(Theme.lineStrong, lineWidth: 1))
+            .fixedSize()
+    }
+}
+
+struct ReadOnlyNotice: View {
+    private let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 8) {
+            Image(systemName: "info.circle")
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(Theme.accent)
+                .padding(.top, 1)
+
+            Text("当前阶段只接通只读演示数据。写操作与未验证能力不会出现在可用入口里。")
+                .font(.system(size: 11))
+                .foregroundStyle(Theme.textMuted)
+                .lineSpacing(4)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Spacer(minLength: 0)
+        }
+        .padding(12)
+        .background(Color(hex: 0x0A1318), in: shape)
+        .overlay(shape.stroke(Theme.accent.opacity(0.18), lineWidth: 1))
+    }
+}
+
+struct BrandMarkView: View {
+    var body: some View {
+        Text("E")
+            .font(.system(size: 20, weight: .heavy, design: .monospaced))
+            .foregroundStyle(Theme.accent)
+            .frame(width: 38, height: 38)
+            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 13, style: .continuous)
+                    .stroke(Theme.accent.opacity(0.32), lineWidth: 1)
+            )
+    }
+}
+
+struct TopBarView: View {
+    let vehicle: VehicleSummary
+    let status: VehicleStatus
+
+    private var onlineText: String {
+        status.online ? "在线" : "离线"
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 11) {
+                BrandMarkView()
+
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(vehicle.series)
+                        .font(.system(size: 16, weight: .semibold))
+                        .foregroundStyle(Theme.textPrimary)
+                        .lineLimit(1)
+
+                    HStack(spacing: 6) {
+                        Circle()
+                            .fill(status.online ? Theme.accent : Theme.textFaint)
+                            .frame(width: 6, height: 6)
+
+                        Text("\(onlineText) · 车辆数据 \(VehicleFormatting.relativeTime(status.lastSeenAt))")
+                            .font(.system(size: 11.5))
+                            .foregroundStyle(Theme.textMuted)
+                            .lineLimit(1)
+
+                        if status.sample {
+                            MiniTag(text: "演示")
+                        }
+                    }
+                }
+
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+
+            Rectangle()
+                .fill(Theme.line)
+                .frame(height: 1)
+        }
+        .background(Theme.background)
+    }
+}
+
+struct BottomBarView: View {
+    @Binding var selectedTab: AppTab
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Rectangle()
+                .fill(Theme.line)
+                .frame(height: 1)
+
+            HStack(spacing: 2) {
+                ForEach(AppTab.allCases) { tab in
+                    Button {
+                        selectedTab = tab
+                    } label: {
+                        VStack(spacing: 3) {
+                            Image(systemName: tab.iconName)
+                                .font(.system(size: 17, weight: .medium))
+                            Text(tab.title)
+                                .font(.system(size: 10, weight: selectedTab == tab ? .semibold : .regular))
+                                .lineLimit(1)
+                        }
+                        .foregroundStyle(selectedTab == tab ? Theme.accent : Theme.textFaint)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 7)
+                        .background(
+                            selectedTab == tab ? Theme.accentSoft : Color.clear,
+                            in: RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        )
+                        .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(4)
+            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 22, style: .continuous)
+                    .stroke(Theme.lineStrong, lineWidth: 1)
+            )
+            .padding(.horizontal, 9)
+            .padding(.vertical, 8)
+        }
+        .background(Theme.background)
+    }
+}

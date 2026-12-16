@@ -1,0 +1,59 @@
+# 共享协议契约
+
+本目录存放 Apple、Android、HarmonyOS 三端共同遵守的协议约定与合成测试数据。三端各自使用 Swift、Kotlin、ArkTS 实现原生类型和网络层，不共享运行时代码，但共享字段命名与行为语义。
+
+## 目录
+
+```text
+protocol/
+├─ README.md
+└─ fixtures/
+   ├─ demo-vehicle.json   合成车辆摘要
+   └─ demo-status.json    合成车辆状态
+```
+
+## v0.1 约定
+
+- **仅只读**：当前契约只覆盖车辆发现与车况快照；不定义写操作接口。
+- **字段命名**：JSON 使用 camelCase，例如 `rangeTotalKm`、`auxVoltage12v`、`lastSeenAt`。
+- **车辆标识**：对外只使用不透明 `vehicleId` 和 VIN 尾号 `vinSuffix`（后六位）。完整 VIN 不进入共享契约、日志或前端状态。
+- **时间**：使用 UTC ISO 8601；`lastSeenAt` 表示车辆最后一次上报时间，`updatedAt` 表示本次快照生成时间，二者不可混用。
+- **演示标记**：`provider: "mock"`、`sample: true`、`readOnly: true` 用于区分合成数据与未来的云端数据。
+- **可选字段**：缺失表示“接口未返回或当前不可用”，不要用 `0` 或猜测值补全。
+- **能力列表**：`capabilities` 只列当前 provider 已实现且该车可用的能力；v0.1 固定为 `["status.read", "location.read"]`。
+
+## 现有类型
+
+| 类型 | 关键字段 | 来源 |
+| --- | --- | --- |
+| 车辆摘要 | `id`、`vinSuffix`、`brand`、`series`、`trim`、`modelYear`、`powerType`、`nickname`、`role`、`online` | 车辆发现场景 |
+| 电池 | `soc`、`rangeEvKm`、`rangeTotalKm`、`fuelPct`、`sohPct`、`cycles`、`auxVoltage12v`、`tempC` | EXEED-Ha 车况字段归一化后的稳定子集 |
+| 门窗 / 天窗 | `doors.*`、`windows.*`、`sunroof.*` | 同上；车窗开度使用 0–100 |
+| 空调 | `on`、`targetTempC`、`fanLevel`、`mode`、`seatHeat*`、`seatVent*`、`wheelHeat`、`cabinTempC`、`outsideTempC` | 同上；座椅档位 0–3 |
+| 胎压 | `unit`、`fl`、`fr`、`rl`、`rr`、`warning`、`warningWheel` | 同上；单位以 `unit` 为准 |
+| 充电 | `plugged`、`charging`、`powerKw`、`limitPct`、`sessionKwh`、`remainMinutes`、`schedule`、`batteryPreheat` | 同上；预约字段为应用层结构 |
+| 位置 | `lat`、`lng`、`address`、`parkingSpot`、`updatedAt` | 同上；语义未确认时保留原值或空值 |
+| 安防 | `sentryOn`、`sentrySensitivity`、`geofenceEnabled`、`geofenceRadiusM`、`alarmActive` | 同上；写操作不在当前契约中 |
+
+EXEED 原始字段（约 119 个，含重复口径、哨兵值和未确认枚举）到上述稳定子集的正式映射表在 v0.2 落地；映射必须保留原始值、来源和“未确认”标记，不凭印象翻译枚举。
+
+## 客户端对应位置
+
+| 平台 | 类型与常量 | Provider 契约 |
+| --- | --- | --- |
+| Apple | `apps/apple/ExeedCore/Models/Vehicle.swift` | `apps/apple/ExeedCore/Data/VehicleProvider.swift` |
+| Android | `apps/android/app/src/main/java/com/example/exeed/model/Vehicle.kt` | `.../data/VehicleProvider.kt` |
+| HarmonyOS | `apps/harmony/entry/src/main/ets/model/Vehicle.ets` | `.../data/MockVehicleProvider.ets` |
+
+## v0.2 需要补充的内容
+
+1. eApp 与 TSP / NTSP 请求签名、时间戳与 nonce 的合成测试向量。
+2. 原始字段 → 规范字段的映射表及未确认枚举清单。
+3. token 元数据（过期时间、刷新时间、来源）与错误码表；不包含 token 明文。
+4. 真实车况响应剥离个人信息后的结构样例；不得提交真实 VIN、位置、账号或完整响应。
+
+## 安全规则
+
+- 本目录与测试夹具只使用合成数据。
+- `protocol/` 中不出现协议密钥、用户 token、完整 VIN、真实坐标、手机号或抓包原始响应。
+- 三端日志、错误信息和测试失败输出遵守同样的脱敏规则。

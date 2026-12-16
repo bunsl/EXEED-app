@@ -1,0 +1,16 @@
+{
+  "string": [
+    {
+      "name": "module_desc",
+      "value": "EXEED Control 主模块"
+    },
+    {
+      "name": "EntryAbility_desc",
+      "value": "EXEED Control 入口"
+    },
+    {
+      "name": "EntryAbility_label",
+      "value": "星途智控"
+    }
+  ]
+}

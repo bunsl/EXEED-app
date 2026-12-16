@@ -1,0 +1,66 @@
+# EXEED Control · Apple
+
+SwiftUI client for iPhone and iPad, iOS 17+.
+
+## 当前状态
+
+- v0.1 初始化：SwiftUI 外壳、六个底部 Tab、深色首页、演示数据与 5 个后续模块预览页。
+- `ExeedCore` framework 提供领域模型、Provider 协议、`MockVehicleProvider` 与格式化函数。
+- 没有真实云端请求；bundle id 使用 `com.example.exeed` 占位，正式签名前替换为自有标识。
+
+## 工具链
+
+- macOS 14+、Xcode 16+
+- [XcodeGen](https://github.com/yonaskolb/XcodeGen)：`brew install xcodegen`
+- iOS 17.0 deployment target（项目未包含签名证书或团队配置）
+
+## 生成工程与构建
+
+`project.yml` 是工程配置的单一来源，`.xcodeproj` 不提交。
+
+```bash
+cd apps/apple
+xcodegen generate
+xcodebuild -project ExeedApp.xcodeproj \
+  -scheme ExeedApp \
+  -destination 'platform=iOS Simulator,name=iPhone 16' \
+  build
+```
+
+运行单元测试：
+
+```bash
+xcodebuild -project ExeedApp.xcodeproj \
+  -scheme ExeedApp \
+  -destination 'platform=iOS Simulator,name=iPhone 16' \
+  test
+```
+
+也可以 `open ExeedApp.xcodeproj` 后在 Xcode 中运行。若模拟器名称不同，先在 Xcode 的 Devices and Simulators 中查看可用名称。
+
+## 目录
+
+```text
+apps/apple/
+├─ project.yml                XcodeGen 工程配置
+├─ ExeedApp/                  SwiftUI 应用目标
+│  ├─ Resources/Assets.xcassets
+│  ├─ Info.plist
+│  ├─ RootView.swift
+│  ├─ Theme.swift
+│  ├─ Components.swift
+│  ├─ HomeView.swift
+│  └─ FeatureView.swift
+├─ ExeedCore/                 可复用核心 framework
+│  ├─ Models/Vehicle.swift
+│  ├─ Data/VehicleProvider.swift
+│  ├─ Data/MockVehicleProvider.swift
+│  └─ Util/VehicleFormatting.swift
+└─ ExeedCoreTests/            XCTest 单元测试
+```
+
+## 下一步
+
+1. 在 `ExeedCore` 内增加只读 EXEED 云端客户端，沿用 `VehicleProvider` 契约。
+2. 使用 Keychain 保存 eApp token；日志与错误信息脱敏完整 VIN 和位置。
+3. v0.2 增加三套主题（深色 / 白天 / 自动配色）和 Widget 等系统能力的可行性评估。

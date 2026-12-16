@@ -1,0 +1,93 @@
+{
+  "vehicleId": "demo-et5",
+  "provider": "mock",
+  "readOnly": true,
+  "sample": true,
+  "online": true,
+  "lastSeenAt": "2026-12-16T04:57:00Z",
+  "updatedAt": "2026-12-16T04:59:40Z",
+  "battery": {
+    "soc": 68,
+    "rangeEvKm": 202,
+    "rangeTotalKm": 1180,
+    "fuelPct": 43,
+    "sohPct": 97.2,
+    "cycles": 214,
+    "auxVoltage12v": 12.6,
+    "tempC": 26
+  },
+  "doors": {
+    "locked": true,
+    "childLock": false,
+    "frontLeft": "closed",
+    "frontRight": "closed",
+    "rearLeft": "closed",
+    "rearRight": "closed",
+    "trunk": "closed",
+    "hood": "closed"
+  },
+  "windows": {
+    "frontLeft": 0,
+    "frontRight": 0,
+    "rearLeft": 0,
+    "rearRight": 0
+  },
+  "sunroof": {
+    "openPct": 0,
+    "shadePct": 0
+  },
+  "climate": {
+    "on": false,
+    "targetTempC": 24,
+    "fanLevel": 3,
+    "mode": "face",
+    "defrost": false,
+    "recirculation": true,
+    "seatHeatDriver": 0,
+    "seatVentDriver": 0,
+    "seatHeatPassenger": 0,
+    "seatVentPassenger": 0,
+    "wheelHeat": false,
+    "cabinTempC": 29,
+    "outsideTempC": 24
+  },
+  "tires": {
+    "unit": "kpa",
+    "fl": 240,
+    "fr": 240,
+    "rl": 240,
+    "rr": 230,
+    "warning": false
+  },
+  "charging": {
+    "plugged": true,
+    "charging": false,
+    "powerKw": 0,
+    "limitPct": 90,
+    "sessionKwh": 18.4,
+    "schedule": {
+      "enabled": false,
+      "startTime": "23:30",
+      "repeat": "daily"
+    },
+    "batteryPreheat": false
+  },
+  "location": {
+    "lat": 31,
+    "lng": 121,
+    "address": "示例市示例区示例路 1 号",
+    "parkingSpot": "B2 · A-17",
+    "updatedAt": "2026-12-16T04:57:00Z"
+  },
+  "security": {
+    "sentryOn": false,
+    "sentrySensitivity": 2,
+    "geofenceEnabled": false,
+    "geofenceRadiusM": 500,
+    "alarmActive": false
+  },
+  "capabilities": [
+    "status.read",
+    "location.read"
+  ]
+}
