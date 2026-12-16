@@ -55,7 +55,13 @@ struct Index {
   }
 
   private statusText(): string {
-    return `${MOCK_STATUS.online ? '在线' : '离线'} · 车辆数据 ${relativeTime(MOCK_STATUS.lastSeenAt)}`;
+    const online: string = MOCK_STATUS.online === true
+      ? '在线'
+      : MOCK_STATUS.online === false ? '离线' : '状态未知';
+    const lastSeenAt: string | undefined = MOCK_STATUS.lastSeenAt;
+    return lastSeenAt === undefined
+      ? `${online} · 数据时间未知`
+      : `${online} · 车辆数据 ${relativeTime(lastSeenAt)}`;
   }
 
   @Builder
@@ -77,7 +83,7 @@ struct Index {
         .justifyContent(FlexAlign.Center)
 
         Column({ space: 2 }) {
-          Text(MOCK_VEHICLE.series)
+          Text(MOCK_VEHICLE.series !== undefined ? MOCK_VEHICLE.series : 'EXEED 车辆')
             .fontSize(16)
             .fontWeight(FontWeight.Medium)
             .fontColor(COLOR_TEXT_PRIMARY)
@@ -87,7 +93,7 @@ struct Index {
               .width(6)
               .height(6)
               .borderRadius(3)
-              .backgroundColor(MOCK_STATUS.online ? COLOR_ACCENT : COLOR_TEXT_FAINT)
+              .backgroundColor(MOCK_STATUS.online === true ? COLOR_ACCENT : COLOR_TEXT_FAINT)
             Text(this.statusText())
               .fontSize(11.5)
               .fontColor(COLOR_TEXT_MUTED)
@@ -179,6 +185,7 @@ struct Index {
         Column() {
           if (this.activeTab === 0) {
             HomeView({
+              status: MOCK_STATUS,
               onOpenControl: () => {
                 this.activeTab = 1;
               }

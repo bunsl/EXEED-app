@@ -10,6 +10,7 @@ Kotlin + Jetpack Compose client for Android 8.0+ (API 26+).
 - v0.2 第一批：`protocol/ExeedSigning.kt` 与 `protocol/TokenTools.kt` 实现 eApp / TSP 签名、token 规范化与 JWT 过期读取，使用共享合成向量测试。
 - v0.2 第二批：顶部设置入口打开“连接与凭据”弹层；token 经 Keystore AES-256-GCM 加密后存入私有 SharedPreferences，支持重启读取和清除。
 - v0.2 第三批：`ExeedCloudClient` 与可注入 transport / environment 的只读协议客户端；车辆列表、`sdk_token` 换取与 TSP 车况请求由共享合成夹具测试，尚未接入真实网络与 UI。
+- v0.2 第四批：`data/CloudMapper.kt` 把确认字段映射到可空规范模型；未确认字段（车窗、充电枪、哨兵等）保持为空，VIN 使用不可逆标识与尾号。
 
 ## 工具链
 

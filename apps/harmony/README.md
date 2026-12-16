@@ -10,6 +10,7 @@ ArkTS + ArkUI client for HarmonyOS NEXT / HarmonyOS 6.
 - v0.2 第一批：`protocol/ExeedSigning.ets` 与 `protocol/TokenTools.ets` 实现 eApp / TSP 签名、token 规范化与 JWT 过期读取；当前通过 ArkTS 编译验证，运行测试待补。
 - v0.2 第二批：设置入口与“连接与凭据”弹层；token 写入 Asset Store Kit，支持清除与本机读取。
 - v0.2 第三批：`ExeedCloudClient` 与可注入 transport / environment 的只读协议客户端；当前通过 ArkTS 编译验证，尚未接入真实网络与 UI。
+- v0.2 第四批：`data/CloudMapper.ets` 将确认字段映射到可空规范模型；当前通过 ArkTS 编译验证。
 
 ## 工具链
 

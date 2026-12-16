@@ -59,9 +59,17 @@ fun HomeScreen(status: VehicleStatus, onOpenControl: () -> Unit) {
         status.windows.rearLeft,
         status.windows.rearRight,
     )
-    val openWindowCount = windowValues.count { it > 0 }
-    val windowsText = if (openWindowCount == 0) "车窗全关" else "$openWindowCount 扇车窗未关"
-    val trunkClosed = status.doors.trunk == "closed"
+    val openWindowCount = windowValues.count { it != null && it > 0 }
+    val windowsText = when {
+        windowValues.any { it == null } -> "车窗状态未知"
+        openWindowCount == 0 -> "车窗全关"
+        else -> "$openWindowCount 扇车窗未关"
+    }
+    val trunkClosed: Boolean? = when (status.doors.trunk) {
+        "closed" -> true
+        "open" -> false
+        else -> null
+    }
     val fuelText = status.battery.fuelPct?.let { " · 油量 $it%" } ?: ""
 
     Column(
@@ -72,7 +80,7 @@ fun HomeScreen(status: VehicleStatus, onOpenControl: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Row {
-            SourcePill()
+            SourcePill(status)
         }
 
         HeroCard(
@@ -96,10 +104,10 @@ fun HomeScreen(status: VehicleStatus, onOpenControl: () -> Unit) {
 }
 
 @Composable
-private fun SourcePill() {
+private fun SourcePill(status: VehicleStatus) {
     val shape = RoundedCornerShape(50)
     Text(
-        text = "演示数据 · 云端只读接入见 v0.2",
+        text = if (status.sample) "演示数据 · 云端只读接入见 v0.2" else "云端数据 · 只读",
         modifier = Modifier
             .clip(shape)
             .background(ExeedColors.AccentSoft)
@@ -115,11 +123,12 @@ private fun SourcePill() {
 private fun HeroCard(
     status: VehicleStatus,
     windowsText: String,
-    trunkClosed: Boolean,
+    trunkClosed: Boolean?,
     fuelText: String,
     onOpenControl: () -> Unit,
 ) {
     val shape = RoundedCornerShape(24.dp)
+    val locked = status.doors.locked
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -142,13 +151,13 @@ private fun HeroCard(
             verticalAlignment = Alignment.Top,
         ) {
             MetricBlock(
-                label = "CLTC 综合续航",
-                value = formatNumber(status.battery.rangeTotalKm),
+                label = "综合续航",
+                value = status.battery.rangeTotalKm?.let { formatNumber(it) } ?: "--",
                 unit = "km",
             )
             MetricBlock(
                 label = "动力电池",
-                value = status.battery.soc.toString(),
+                value = status.battery.soc?.toString() ?: "--",
                 unit = "%",
                 alignEnd = true,
             )
@@ -168,24 +177,32 @@ private fun HeroCard(
                     .fillMaxWidth()
                     .height(158.dp),
             )
+            val lockBackground = when (locked) {
+                true -> ExeedColors.Accent
+                false -> ExeedColors.Warn
+                null -> ExeedColors.SurfaceHigh
+            }
+            val lockTint = when (locked) {
+                true -> ExeedColors.OnAccent
+                false -> Color(0xFF2B1900)
+                null -> ExeedColors.TextMuted
+            }
             Box(
                 modifier = Modifier
                     .offset(y = 8.dp)
                     .size(42.dp)
                     .clip(CircleShape)
-                    .background(
-                        if (status.doors.locked) ExeedColors.Accent else ExeedColors.Warn,
-                    ),
+                    .background(lockBackground),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = if (status.doors.locked) {
-                        Icons.Rounded.Lock
-                    } else {
-                        Icons.Rounded.LockOpen
+                    imageVector = if (locked == false) Icons.Rounded.LockOpen else Icons.Rounded.Lock,
+                    contentDescription = when (locked) {
+                        true -> "车辆已锁定"
+                        false -> "车辆未锁定"
+                        null -> "门锁状态未知"
                     },
-                    contentDescription = if (status.doors.locked) "车辆已锁定" else "车辆未锁定",
-                    tint = if (status.doors.locked) ExeedColors.OnAccent else Color(0xFF2B1900),
+                    tint = lockTint,
                     modifier = Modifier.size(19.dp),
                 )
             }
@@ -196,17 +213,29 @@ private fun HeroCard(
             horizontalArrangement = Arrangement.spacedBy(7.dp),
         ) {
             StatusPill(
-                text = if (status.doors.locked) "已上锁" else "未上锁",
-                isGood = status.doors.locked,
+                text = when (locked) {
+                    true -> "已上锁"
+                    false -> "未上锁"
+                    null -> "门锁未知"
+                },
+                isGood = locked,
                 modifier = Modifier.weight(1f),
             )
             StatusPill(
                 text = windowsText,
-                isGood = windowsText == "车窗全关",
+                isGood = when (windowsText) {
+                    "车窗全关" -> true
+                    "车窗状态未知" -> null
+                    else -> false
+                },
                 modifier = Modifier.weight(1f),
             )
             StatusPill(
-                text = if (trunkClosed) "后备箱已关" else "后备箱开启",
+                text = when (trunkClosed) {
+                    true -> "后备箱已关"
+                    false -> "后备箱开启"
+                    null -> "后备箱未知"
+                },
                 isGood = trunkClosed,
                 modifier = Modifier.weight(1f),
             )
@@ -221,7 +250,15 @@ private fun HeroCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = "车内 ${compactNumber(status.climate.cabinTempC)}°C · 车外 ${compactNumber(status.climate.outsideTempC)}°C$fuelText",
+                text = buildString {
+                    val parts = buildList {
+                        status.climate.cabinTempC?.let { add("车内 ${compactNumber(it)}°C") }
+                        status.climate.outsideTempC?.let { add("车外 ${compactNumber(it)}°C") }
+                        status.climate.targetTempC?.let { add("设定 ${compactNumber(it)}°C") }
+                    }
+                    append(if (parts.isEmpty()) "温控数据待接入" else parts.joinToString(" · "))
+                    append(fuelText)
+                },
                 color = ExeedColors.TextMuted,
                 fontSize = 11.sp,
                 lineHeight = 16.sp,
@@ -275,28 +312,37 @@ private fun MetricBlock(
 @Composable
 private fun StatusPill(
     text: String,
-    isGood: Boolean,
+    isGood: Boolean?,
     modifier: Modifier = Modifier,
 ) {
     val shape = RoundedCornerShape(50)
+    val backgroundColor = when (isGood) {
+        true -> ExeedColors.AccentSoft
+        false -> ExeedColors.Warn.copy(alpha = 0.11f)
+        null -> ExeedColors.SurfaceHigh
+    }
+    val borderColor = when (isGood) {
+        true -> ExeedColors.Accent.copy(alpha = 0.25f)
+        false -> ExeedColors.Warn.copy(alpha = 0.28f)
+        null -> ExeedColors.LineStrong
+    }
+    val textColor = when (isGood) {
+        true -> ExeedColors.Accent
+        false -> ExeedColors.Warn
+        null -> ExeedColors.TextMuted
+    }
     Text(
         text = text,
         modifier = modifier
             .clip(shape)
-            .background(
-                if (isGood) ExeedColors.AccentSoft else ExeedColors.Warn.copy(alpha = 0.11f),
-            )
+            .background(backgroundColor)
             .border(
                 width = 1.dp,
-                color = if (isGood) {
-                    ExeedColors.Accent.copy(alpha = 0.25f)
-                } else {
-                    ExeedColors.Warn.copy(alpha = 0.28f)
-                },
+                color = borderColor,
                 shape = shape,
             )
             .padding(horizontal = 4.dp, vertical = 8.dp),
-        color = if (isGood) ExeedColors.Accent else ExeedColors.Warn,
+        color = textColor,
         fontSize = 11.sp,
         lineHeight = 14.sp,
         textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -308,28 +354,40 @@ private fun StatusPill(
 private fun SummaryGrid(
     status: VehicleStatus,
     windowsText: String,
-    trunkClosed: Boolean,
+    trunkClosed: Boolean?,
 ) {
     val chargingDetail = when {
-        status.charging.charging -> "充电中"
-        status.charging.plugged -> "已插枪 · 未充电"
-        else -> "未插枪"
+        status.charging.charging == true -> "充电中"
+        status.charging.plugged == true -> "已插枪 · 未充电"
+        status.charging.plugged == false -> "未插枪"
+        status.charging.charging == false -> "未充电"
+        else -> "充电状态未知"
     }
-    val climateDetail =
-        "设定 ${compactNumber(status.climate.targetTempC)}°C · " +
-            if (status.climate.on) "风量 ${status.climate.fanLevel} 档" else "空调关闭"
-    val pressure = if (status.tires.unit == "kpa") {
-        "${kpaToBar(status.tires.fl)} bar"
-    } else {
-        "${compactNumber(status.tires.fl)} ${status.tires.unit}"
+    val climateDetail = buildString {
+        val parts = buildList {
+            status.climate.targetTempC?.let { add("设定 ${compactNumber(it)}°C") }
+            when (status.climate.on) {
+                true -> add(status.climate.fanLevel?.let { "风量 $it 档" } ?: "空调开启")
+                false -> add("空调关闭")
+                null -> Unit
+            }
+        }
+        append(if (parts.isEmpty()) "空调状态未知" else parts.joinToString(" · "))
     }
+    val fl = status.tires.fl
+    val pressure = when {
+        fl == null -> "--"
+        status.tires.unit == "kpa" -> "${kpaToBar(fl)} bar"
+        else -> "${compactNumber(fl)} ${status.tires.unit}"
+    }
+    val locked = status.doors.locked
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             StatTile(
                 icon = Icons.Rounded.BatteryChargingFull,
                 label = "纯电续航",
-                value = formatNumber(status.battery.rangeEvKm),
+                value = status.battery.rangeEvKm?.let { formatNumber(it) } ?: "--",
                 unit = "km",
                 detail = chargingDetail,
                 modifier = Modifier.weight(1f),
@@ -337,7 +395,7 @@ private fun SummaryGrid(
             StatTile(
                 icon = Icons.Rounded.Thermostat,
                 label = "车内温度",
-                value = compactNumber(status.climate.cabinTempC),
+                value = status.climate.cabinTempC?.let { compactNumber(it) } ?: "--",
                 unit = "°C",
                 detail = climateDetail,
                 modifier = Modifier.weight(1f),
@@ -349,15 +407,27 @@ private fun SummaryGrid(
                 label = "四轮胎压",
                 value = pressure,
                 unit = null,
-                detail = if (status.tires.warning) "胎压告警，请检查" else "四轮胎压正常",
+                detail = when (status.tires.warning) {
+                    true -> "胎压告警，请检查"
+                    false -> "四轮胎压正常"
+                    null -> "胎压状态未知"
+                },
                 modifier = Modifier.weight(1f),
             )
             StatTile(
-                icon = if (status.doors.locked) Icons.Rounded.Lock else Icons.Rounded.LockOpen,
+                icon = if (locked == false) Icons.Rounded.LockOpen else Icons.Rounded.Lock,
                 label = "门锁状态",
-                value = if (status.doors.locked) "已锁定" else "未锁定",
+                value = when (locked) {
+                    true -> "已锁定"
+                    false -> "未锁定"
+                    null -> "状态未知"
+                },
                 unit = null,
-                detail = "$windowsText · ${if (trunkClosed) "后备箱已关" else "后备箱开启"}",
+                detail = "$windowsText · " + when (trunkClosed) {
+                    true -> "后备箱已关"
+                    false -> "后备箱开启"
+                    null -> "后备箱状态未知"
+                },
                 modifier = Modifier.weight(1f),
             )
         }
@@ -441,6 +511,13 @@ private fun StatTile(
 @Composable
 private fun LocationCard(status: VehicleStatus) {
     val shape = RoundedCornerShape(18.dp)
+    val hasCoordinates = status.location.lat != null && status.location.lng != null
+    val address = status.location.address
+        ?: if (hasCoordinates) "位置已上报" else "暂无位置数据"
+    val detail = buildList {
+        status.location.parkingSpot?.let { add(it) }
+        status.location.updatedAt?.let { add("更新于 ${relativeTime(it)}") }
+    }.joinToString(" · ").ifEmpty { "等待位置数据" }
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -466,10 +543,10 @@ private fun LocationCard(status: VehicleStatus) {
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            EyebrowText("示例位置")
+            EyebrowText(if (status.sample) "示例位置" else "车辆位置")
             Spacer(Modifier.height(2.dp))
             Text(
-                text = status.location.address,
+                text = address,
                 color = ExeedColors.TextPrimary,
                 fontSize = 12.5.sp,
                 fontWeight = FontWeight.SemiBold,
@@ -477,7 +554,7 @@ private fun LocationCard(status: VehicleStatus) {
             )
             Spacer(Modifier.height(2.dp))
             Text(
-                text = "${status.location.parkingSpot} · 更新于 ${relativeTime(status.location.updatedAt)}",
+                text = detail,
                 color = ExeedColors.TextMuted,
                 fontSize = 11.sp,
             )

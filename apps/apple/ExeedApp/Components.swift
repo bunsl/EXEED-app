@@ -85,7 +85,21 @@ struct TopBarView: View {
     let onOpenSettings: () -> Void
 
     private var onlineText: String {
-        status.online ? "在线" : "离线"
+        switch status.online {
+        case true:
+            return "在线"
+        case false:
+            return "离线"
+        case nil:
+            return "状态未知"
+        }
+    }
+
+    private var subtitleText: String {
+        guard let lastSeenAt = status.lastSeenAt else {
+            return "\(onlineText) · 数据时间未知"
+        }
+        return "\(onlineText) · 车辆数据 \(VehicleFormatting.relativeTime(lastSeenAt))"
     }
 
     var body: some View {
@@ -94,17 +108,17 @@ struct TopBarView: View {
                 BrandMarkView()
 
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(vehicle.series)
+                    Text(vehicle.series ?? "EXEED 车辆")
                         .font(.system(size: 16, weight: .semibold))
                         .foregroundStyle(Theme.textPrimary)
                         .lineLimit(1)
 
                     HStack(spacing: 6) {
                         Circle()
-                            .fill(status.online ? Theme.accent : Theme.textFaint)
+                            .fill(status.online == true ? Theme.accent : Theme.textFaint)
                             .frame(width: 6, height: 6)
 
-                        Text("\(onlineText) · 车辆数据 \(VehicleFormatting.relativeTime(status.lastSeenAt))")
+                        Text(subtitleText)
                             .font(.system(size: 11.5))
                             .foregroundStyle(Theme.textMuted)
                             .lineLimit(1)

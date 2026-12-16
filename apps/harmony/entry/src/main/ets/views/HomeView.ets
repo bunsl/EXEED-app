@@ -1,4 +1,5 @@
 import { MOCK_STATUS } from '../data/MockVehicleProvider';
+import { VehicleStatus } from '../model/Vehicle';
 import {
   COLOR_ACCENT,
   COLOR_ACCENT_BLUE,
@@ -7,9 +8,12 @@ import {
   COLOR_ACCENT_SOFT,
   COLOR_HERO_TOP,
   COLOR_LINE,
+  COLOR_LINE_STRONG,
   COLOR_NOTICE_BG,
   COLOR_ON_ACCENT,
   COLOR_SURFACE,
+  COLOR_SURFACE_HIGH,
+  COLOR_TEXT_FAINT,
   COLOR_TEXT_MUTED,
   COLOR_TEXT_PRIMARY,
   COLOR_WARN,
@@ -20,61 +24,252 @@ import { compactNumber, formatNumber, kpaToBar, relativeTime } from '../util/For
 
 @Component
 export struct HomeView {
+  @Prop status: VehicleStatus = MOCK_STATUS;
   onOpenControl: () => void = () => {};
 
-  private openWindowCount(): number {
-    return [MOCK_STATUS.windows.frontLeft, MOCK_STATUS.windows.frontRight,
-      MOCK_STATUS.windows.rearLeft, MOCK_STATUS.windows.rearRight]
-      .filter((value: number) => value > 0).length;
+  private windowValues(): (number | undefined)[] {
+    return [
+      this.status.windows.frontLeft,
+      this.status.windows.frontRight,
+      this.status.windows.rearLeft,
+      this.status.windows.rearRight
+    ];
   }
 
   private windowsText(): string {
-    const count: number = this.openWindowCount();
-    return count === 0 ? '车窗全关' : `${count} 扇车窗未关`;
+    const values: (number | undefined)[] = this.windowValues();
+    let open: number = 0;
+    for (let i = 0; i < values.length; i++) {
+      const value: number | undefined = values[i];
+      if (value === undefined) {
+        return '车窗状态未知';
+      }
+      if (value > 0) {
+        open++;
+      }
+    }
+    return open === 0 ? '车窗全关' : `${open} 扇车窗未关`;
   }
 
-  private trunkClosed(): boolean {
-    return MOCK_STATUS.doors.trunk === 'closed';
+  private windowsGood(): boolean | undefined {
+    const text: string = this.windowsText();
+    if (text === '车窗状态未知') {
+      return undefined;
+    }
+    return text === '车窗全关';
+  }
+
+  private trunkClosed(): boolean | undefined {
+    const value: string | undefined = this.status.doors.trunk;
+    if (value === 'closed') {
+      return true;
+    }
+    if (value === 'open') {
+      return false;
+    }
+    return undefined;
+  }
+
+  private trunkText(): string {
+    const closed: boolean | undefined = this.trunkClosed();
+    if (closed === true) {
+      return '后备箱已关';
+    }
+    if (closed === false) {
+      return '后备箱开启';
+    }
+    return '后备箱未知';
+  }
+
+  private lockText(): string {
+    const locked: boolean | undefined = this.status.doors.locked;
+    if (locked === true) {
+      return '已上锁';
+    }
+    if (locked === false) {
+      return '未上锁';
+    }
+    return '门锁未知';
+  }
+
+  private lockValue(): string {
+    const locked: boolean | undefined = this.status.doors.locked;
+    if (locked === true) {
+      return '已锁定';
+    }
+    if (locked === false) {
+      return '未锁定';
+    }
+    return '状态未知';
+  }
+
+  private lockSymbol(): Resource {
+    return this.status.doors.locked === false
+      ? $r('sys.symbol.lock_open_fill')
+      : $r('sys.symbol.lock_fill');
+  }
+
+  private lockBackground(): string {
+    const locked: boolean | undefined = this.status.doors.locked;
+    if (locked === true) {
+      return COLOR_ACCENT;
+    }
+    if (locked === false) {
+      return COLOR_WARN;
+    }
+    return COLOR_SURFACE_HIGH;
+  }
+
+  private lockTint(): string {
+    const locked: boolean | undefined = this.status.doors.locked;
+    if (locked === true) {
+      return COLOR_ON_ACCENT;
+    }
+    if (locked === false) {
+      return '#2B1900';
+    }
+    return COLOR_TEXT_MUTED;
+  }
+
+  private lockAccessibility(): string {
+    const locked: boolean | undefined = this.status.doors.locked;
+    if (locked === true) {
+      return '车辆已锁定';
+    }
+    if (locked === false) {
+      return '车辆未锁定';
+    }
+    return '门锁状态未知';
   }
 
   private chargingDetail(): string {
-    if (MOCK_STATUS.charging.charging) {
+    const charging: boolean | undefined = this.status.charging.charging;
+    const plugged: boolean | undefined = this.status.charging.plugged;
+    if (charging === true) {
       return '充电中';
     }
-    return MOCK_STATUS.charging.plugged ? '已插枪 · 未充电' : '未插枪';
+    if (plugged === true) {
+      return '已插枪 · 未充电';
+    }
+    if (plugged === false) {
+      return '未插枪';
+    }
+    if (charging === false) {
+      return '未充电';
+    }
+    return '充电状态未知';
   }
 
   private climateDetail(): string {
-    const setting: string = MOCK_STATUS.climate.on ? `风量 ${MOCK_STATUS.climate.fanLevel} 档` : '空调关闭';
-    return `设定 ${compactNumber(MOCK_STATUS.climate.targetTempC)}°C · ${setting}`;
+    const parts: string[] = [];
+    const target: number | undefined = this.status.climate.targetTempC;
+    if (target !== undefined) {
+      parts.push(`设定 ${compactNumber(target)}°C`);
+    }
+    const on: boolean | undefined = this.status.climate.on;
+    if (on === true) {
+      const fan: number | undefined = this.status.climate.fanLevel;
+      parts.push(fan !== undefined ? `风量 ${fan} 档` : '空调开启');
+    } else if (on === false) {
+      parts.push('空调关闭');
+    }
+    return parts.length === 0 ? '空调状态未知' : parts.join(' · ');
   }
 
   private pressureText(): string {
-    if (MOCK_STATUS.tires.unit === 'kpa') {
-      return `${kpaToBar(MOCK_STATUS.tires.fl)} bar`;
+    const frontLeft: number | undefined = this.status.tires.fl;
+    if (frontLeft === undefined) {
+      return '--';
     }
-    return `${compactNumber(MOCK_STATUS.tires.fl)} ${MOCK_STATUS.tires.unit}`;
+    if (this.status.tires.unit === 'kpa') {
+      return `${kpaToBar(frontLeft)} bar`;
+    }
+    return `${compactNumber(frontLeft)} ${this.status.tires.unit}`;
+  }
+
+  private tireDetail(): string {
+    const warning: boolean | undefined = this.status.tires.warning;
+    if (warning === true) {
+      return '胎压告警，请检查';
+    }
+    if (warning === false) {
+      return '四轮胎压正常';
+    }
+    return '胎压状态未知';
   }
 
   private lockDetail(): string {
-    return `${this.windowsText()} · ${this.trunkClosed() ? '后备箱已关' : '后备箱开启'}`;
+    return `${this.windowsText()} · ${this.trunkText()}`;
   }
 
   private heroFooterText(): string {
-    const fuel: string = MOCK_STATUS.battery.fuelPct !== undefined
-      ? ` · 油量 ${MOCK_STATUS.battery.fuelPct}%`
-      : '';
-    return `车内 ${compactNumber(MOCK_STATUS.climate.cabinTempC)}°C · ` +
-      `车外 ${compactNumber(MOCK_STATUS.climate.outsideTempC)}°C${fuel}`;
+    const parts: string[] = [];
+    const cabin: number | undefined = this.status.climate.cabinTempC;
+    if (cabin !== undefined) {
+      parts.push(`车内 ${compactNumber(cabin)}°C`);
+    }
+    const outside: number | undefined = this.status.climate.outsideTempC;
+    if (outside !== undefined) {
+      parts.push(`车外 ${compactNumber(outside)}°C`);
+    }
+    const target: number | undefined = this.status.climate.targetTempC;
+    if (target !== undefined) {
+      parts.push(`设定 ${compactNumber(target)}°C`);
+    }
+    let text: string = parts.length === 0 ? '温控数据待接入' : parts.join(' · ');
+    const fuel: number | undefined = this.status.battery.fuelPct;
+    if (fuel !== undefined) {
+      text += ` · 油量 ${fuel}%`;
+    }
+    return text;
+  }
+
+  private rangeTotalText(): string {
+    const value: number | undefined = this.status.battery.rangeTotalKm;
+    return value !== undefined ? formatNumber(value) : '--';
+  }
+
+  private rangeEvText(): string {
+    const value: number | undefined = this.status.battery.rangeEvKm;
+    return value !== undefined ? formatNumber(value) : '--';
+  }
+
+  private socText(): string {
+    const value: number | undefined = this.status.battery.soc;
+    return value !== undefined ? value.toString() : '--';
+  }
+
+  private cabinTempText(): string {
+    const value: number | undefined = this.status.climate.cabinTempC;
+    return value !== undefined ? compactNumber(value) : '--';
+  }
+
+  private locationAddress(): string {
+    if (this.status.location.address !== undefined) {
+      return this.status.location.address;
+    }
+    if (this.status.location.lat !== undefined && this.status.location.lng !== undefined) {
+      return '位置已上报';
+    }
+    return '暂无位置数据';
   }
 
   private locationMeta(): string {
-    return `${MOCK_STATUS.location.parkingSpot} · 更新于 ${relativeTime(MOCK_STATUS.location.updatedAt)}`;
+    const parts: string[] = [];
+    const spot: string | undefined = this.status.location.parkingSpot;
+    if (spot !== undefined && spot.length > 0) {
+      parts.push(spot);
+    }
+    const updatedAt: string | undefined = this.status.location.updatedAt;
+    if (updatedAt !== undefined) {
+      parts.push(`更新于 ${relativeTime(updatedAt)}`);
+    }
+    return parts.length === 0 ? '等待位置数据' : parts.join(' · ');
   }
 
   @Builder
   sourcePill() {
-    Text('演示数据 · 云端只读接入见 v0.2')
+    Text(this.status.sample ? '演示数据 · 云端只读接入见 v0.2' : '云端数据 · 只读')
       .fontSize(10.5)
       .fontColor(COLOR_ACCENT)
       .padding({ left: 10, right: 10, top: 4, bottom: 4 })
@@ -108,16 +303,19 @@ export struct HomeView {
   }
 
   @Builder
-  statusPill(text: string, good: boolean) {
+  statusPill(text: string, good: boolean | undefined) {
     Text(text)
       .fontSize(11)
-      .fontColor(good ? COLOR_ACCENT : COLOR_WARN)
+      .fontColor(good === true ? COLOR_ACCENT : good === false ? COLOR_WARN : COLOR_TEXT_MUTED)
       .textAlign(TextAlign.Center)
       .maxLines(1)
       .padding({ left: 4, right: 4, top: 8, bottom: 8 })
       .layoutWeight(1)
-      .backgroundColor(good ? COLOR_ACCENT_SOFT : COLOR_WARN_SOFT)
-      .border({ width: 1, color: good ? COLOR_ACCENT_BORDER : COLOR_WARN_BORDER })
+      .backgroundColor(good === true ? COLOR_ACCENT_SOFT : good === false ? COLOR_WARN_SOFT : COLOR_SURFACE_HIGH)
+      .border({
+        width: 1,
+        color: good === true ? COLOR_ACCENT_BORDER : good === false ? COLOR_WARN_BORDER : COLOR_LINE_STRONG
+      })
       .borderRadius(100)
   }
 
@@ -125,9 +323,9 @@ export struct HomeView {
   heroCard() {
     Column() {
       Row() {
-        this.metric('CLTC 综合续航', formatNumber(MOCK_STATUS.battery.rangeTotalKm), 'km', false)
+        this.metric('综合续航', this.rangeTotalText(), 'km', false)
         Blank()
-        this.metric('动力电池', MOCK_STATUS.battery.soc.toString(), '%', true)
+        this.metric('动力电池', this.socText(), '%', true)
       }
       .width('100%')
       .alignItems(VerticalAlign.Top)
@@ -140,24 +338,24 @@ export struct HomeView {
           .accessibilityText('车辆侧面线稿示意图')
 
         Row() {
-          SymbolGlyph(MOCK_STATUS.doors.locked ? $r('sys.symbol.lock_fill') : $r('sys.symbol.lock_open_fill'))
+          SymbolGlyph(this.lockSymbol())
             .fontSize(19)
-            .fontColor([MOCK_STATUS.doors.locked ? COLOR_ON_ACCENT : '#2B1900'])
+            .fontColor([this.lockTint()])
         }
         .width(42)
         .height(42)
         .borderRadius(21)
         .justifyContent(FlexAlign.Center)
-        .backgroundColor(MOCK_STATUS.doors.locked ? COLOR_ACCENT : COLOR_WARN)
-        .accessibilityText(MOCK_STATUS.doors.locked ? '车辆已锁定' : '车辆未锁定')
+        .backgroundColor(this.lockBackground())
+        .accessibilityText(this.lockAccessibility())
       }
       .width('100%')
       .height(166)
 
       Row({ space: 7 }) {
-        this.statusPill(MOCK_STATUS.doors.locked ? '已上锁' : '未上锁', MOCK_STATUS.doors.locked)
-        this.statusPill(this.windowsText(), this.openWindowCount() === 0)
-        this.statusPill(this.trunkClosed() ? '后备箱已关' : '后备箱开启', this.trunkClosed())
+        this.statusPill(this.lockText(), this.status.doors.locked)
+        this.statusPill(this.windowsText(), this.windowsGood())
+        this.statusPill(this.trunkText(), this.trunkClosed())
       }
       .width('100%')
 
@@ -256,14 +454,14 @@ export struct HomeView {
         this.statTile(
           $r('sys.symbol.battery_bolt_fill'),
           '纯电续航',
-          formatNumber(MOCK_STATUS.battery.rangeEvKm),
+          this.rangeEvText(),
           'km',
           this.chargingDetail()
         )
         this.statTile(
           $r('sys.symbol.thermometer_medium'),
           '车内温度',
-          compactNumber(MOCK_STATUS.climate.cabinTempC),
+          this.cabinTempText(),
           '°C',
           this.climateDetail()
         )
@@ -277,12 +475,12 @@ export struct HomeView {
           '四轮胎压',
           this.pressureText(),
           '',
-          MOCK_STATUS.tires.warning ? '胎压告警，请检查' : '四轮胎压正常'
+          this.tireDetail()
         )
         this.statTile(
-          MOCK_STATUS.doors.locked ? $r('sys.symbol.lock_fill') : $r('sys.symbol.lock_open_fill'),
+          this.lockSymbol(),
           '门锁状态',
-          MOCK_STATUS.doors.locked ? '已锁定' : '未锁定',
+          this.lockValue(),
           '',
           this.lockDetail()
         )
@@ -308,12 +506,12 @@ export struct HomeView {
       .justifyContent(FlexAlign.Center)
 
       Column({ space: 2 }) {
-        Text('示例位置')
+        Text(this.status.sample ? '示例位置' : '车辆位置')
           .fontSize(10)
           .fontWeight(FontWeight.Medium)
           .fontColor(COLOR_TEXT_MUTED)
           .letterSpacing(1)
-        Text(MOCK_STATUS.location.address)
+        Text(this.locationAddress())
           .fontSize(12.5)
           .fontWeight(FontWeight.Medium)
           .fontColor(COLOR_TEXT_PRIMARY)
@@ -341,7 +539,9 @@ export struct HomeView {
         .fontSize(16)
         .fontColor([COLOR_ACCENT])
         .margin({ top: 1 })
-      Text('当前阶段只接通只读演示数据。写操作与未验证能力不会出现在可用入口里。')
+      Text(this.status.sample
+        ? '当前阶段只接通只读演示数据。写操作与未验证能力不会出现在可用入口里。'
+        : '当前为云端只读数据。写操作与未验证能力不会出现在可用入口里。')
         .fontSize(11)
         .fontColor(COLOR_TEXT_MUTED)
         .lineHeight(17)

@@ -7,6 +7,7 @@
 ```text
 protocol/
 ├─ README.md
+├─ field-mapping.md
 ├─ fixtures/
 │  ├─ demo-vehicle.json       合成车辆摘要
 │  ├─ demo-status.json        合成车辆状态
@@ -40,6 +41,8 @@ protocol/
 | 安防 | `sentryOn`、`sentrySensitivity`、`geofenceEnabled`、`geofenceRadiusM`、`alarmActive` | 同上；写操作不在当前契约中 |
 
 EXEED 原始字段（约 119 个，含重复口径、哨兵值和未确认枚举）到上述稳定子集的正式映射表在 v0.2 落地；映射必须保留原始值、来源和“未确认”标记，不凭印象翻译枚举。
+
+v0.2 第一版映射表见 [field-mapping.md](field-mapping.md)：只映射 `confirmed=True` 字段，未确认或缺失字段保持为空，原始响应留在 `CloudSnapshot.raw`。
 
 ## 客户端对应位置
 
@@ -86,7 +89,7 @@ EXEED 原始字段（约 119 个，含重复口径、哨兵值和未确认枚举
 | Android | `apps/android/app/src/main/java/com/example/exeed/protocol/ProtocolTypes.kt`、`ExeedCloudClient.kt`、`SystemProtocolEnvironment.kt` | `app/src/test/java/com/example/exeed/ExeedCloudClientTest.kt`，读取共享夹具，JUnit 通过 |
 | HarmonyOS | `apps/harmony/entry/src/main/ets/protocol/ProtocolTypes.ets`、`ExeedCloudClient.ets`、`SystemProtocolEnvironment.ets` | 随 ArkTS 编译与 HAP 构建验证 |
 
-后续批次（尚未完成）：原生 HTTP transport 适配、云端 provider 与数据源切换、字段映射、三套主题。
+后续批次（尚未完成）：原生 HTTP transport 适配、云端 provider 与数据源切换、三套主题。
 
 签名向量使用测试专用 appId / secret，例如 `test-eapp-secret`、`test-tsp-secret`，不代表任何真实服务配置。向量与三端测试位置：
 

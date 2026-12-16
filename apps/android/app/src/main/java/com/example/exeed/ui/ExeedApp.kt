@@ -228,7 +228,7 @@ private fun ExeedTopBar(
             Spacer(Modifier.width(11.dp))
             Column(Modifier.weight(1f)) {
                 Text(
-                    text = vehicle.series,
+                    text = vehicle.series ?: "EXEED 车辆",
                     color = ExeedColors.TextPrimary,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.SemiBold,
@@ -241,12 +241,23 @@ private fun ExeedTopBar(
                             .size(6.dp)
                             .clip(CircleShape)
                             .background(
-                                if (status.online) ExeedColors.Accent else ExeedColors.TextFaint,
+                                if (status.online == true) ExeedColors.Accent else ExeedColors.TextFaint,
                             ),
                     )
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        text = "${if (status.online) "在线" else "离线"} · 车辆数据 ${relativeTime(status.lastSeenAt)}",
+                        text = buildString {
+                            append(
+                                when (status.online) {
+                                    true -> "在线"
+                                    false -> "离线"
+                                    null -> "状态未知"
+                                },
+                            )
+                            append(" · ")
+                            val lastSeenAt = status.lastSeenAt
+                            append(if (lastSeenAt == null) "数据时间未知" else "车辆数据 ${relativeTime(lastSeenAt)}")
+                        },
                         color = ExeedColors.TextMuted,
                         fontSize = 11.5.sp,
                         maxLines = 1,

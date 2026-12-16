@@ -119,6 +119,7 @@ export interface VehicleProvider {
 - **缺失值**：可选字段缺失表示“接口未返回或当前不可用”，不用 `0` 或猜测值补全。
 - **能力声明**：只列当前适配器已实现且该车可用的能力；协议目录中存在不代表实际可用。
 - **共享边界**：`protocol/fixtures/` 是合成样例，三端当前各自在 provider 中写死同类演示数据；v0.2 增加解码与契约测试，保证三端与夹具一致。
+- **云端映射**：`CloudMapper` 把确认字段映射到规范模型，未确认字段保持为空；规则与未映射清单见 [field-mapping.md](../protocol/field-mapping.md)。
 
 ### 3.4 界面与设计系统
 
@@ -146,7 +147,7 @@ export interface VehicleProvider {
 
 三端各自实现同一套只读流程，语义保持一致：
 
-> 当前进展：三端已实现 eApp / TSP 签名、token 规范化、本机凭据导入与系统安全存储，以及带可注入 transport 的只读客户端（车辆列表、`sdk_token` 换取、TSP 车况请求）。请求构造与响应解析由共享向量和合成响应包约束。原生 HTTP transport、云端 provider、字段映射与 UI 数据源切换仍属于后续批次。
+> 当前进展：三端已实现 eApp / TSP 签名、token 规范化、本机凭据导入与系统安全存储、带可注入 transport 的只读客户端，以及确认字段的规范映射。请求构造与响应解析由共享向量和合成响应包约束；映射规则见 [field-mapping.md](../protocol/field-mapping.md)。原生 HTTP transport、云端 provider 与 UI 数据源切换、三套主题仍属于后续批次。
 
 1. **导入 eApp token。** 在 App 的受保护设置流程中粘贴 eApp token；客户端校验格式后保存。参考实现尚无闭环的星途短信登录入口，所以 v0.2 不假设可以自动登录。
 2. **获取车辆。** 按 eApp 签名规则调用车辆列表接口；在本地维护 `vehicleId ↔ VIN` 映射，对外只展示脱敏信息。
@@ -243,7 +244,7 @@ export interface VehicleProvider {
 
 测试策略：
 
-- Apple：`ExeedCoreTests` 覆盖演示数据、格式化、签名向量、token 规范化与过期判断；首次在 macOS 构建时补齐 scheme 与模拟器测试验证。
-- Android：JUnit 覆盖演示 provider 的契约字段、时间派生与未知车辆错误，时间 / 数字 / 胎压格式化，以及签名向量、token 规范化与过期判断；系统安全存储通过模拟器手工验证，Instrumentation 自动化待补。
+- Apple：`ExeedCoreTests` 覆盖演示数据、格式化、签名向量、token 规范化、协议客户端与字段映射；首次在 macOS 构建时补齐 scheme 与模拟器测试验证。
+- Android：JUnit 覆盖演示 provider 的契约字段、时间派生与未知车辆错误，时间 / 数字 / 胎压格式化，签名向量、token 规范化、协议客户端与字段映射；系统安全存储通过模拟器手工验证，Instrumentation 自动化待补。
 - HarmonyOS：当前依赖 ArkTS 编译与 HAP 打包；协议工具与 Asset Store 封装已实现，运行测试待加入 Hypium 或等价框架。
 - 三端共同：以 `protocol/fixtures/` 为基准补契约测试；真实账号测试显式 opt-in，不进入默认 CI。

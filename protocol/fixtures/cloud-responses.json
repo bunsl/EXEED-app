@@ -37,7 +37,7 @@
   "tspStatus": {
     "resultCode": "200",
     "resultMessage": "success",
-    "data": "{\"vin\":\"LSAMPLE0000000001\",\"electricitySurplus\":\"71\",\"vcuElectricitymileage\":\"135\",\"vcuFuelMileage\":\"637\",\"online\":\"1\",\"systemDatetime\":\"2026-12-06 22:23:38\",\"doorLock\":\"0\",\"frontLeftDoor\":\"0\",\"airState\":\"0\",\"inCarTemperature\":\"15.5\",\"remainingCharge\":\"0\"}"
+    "data": "{\"vin\":\"LSAMPLE0000000001\",\"electricitySurplus\":\"71\",\"oilSurplus\":\"53\",\"vcuElectricitymileage\":\"135\",\"vcuFuelMileage\":\"637\",\"online\":\"1\",\"systemDatetime\":\"2026-12-06 22:23:38\",\"doorLock\":\"0\",\"frontLeftDoor\":\"0\",\"frontRightDoor\":\"0\",\"backLeftDoor\":\"0\",\"backRightDoor\":\"0\",\"trunkDoor\":\"0\",\"hood\":\"0\",\"frontLeftWindowState\":\"1\",\"airState\":\"0\",\"inCarTemperature\":\"15.5\",\"lAreaTemp\":\"22.0\",\"dSeatHeatingState\":\"1\",\"dSeatVentilateState\":\"0\",\"pSeatHeatingState\":\"0\",\"pSeatVentilateState\":\"0\",\"steerWheelHeatLevel\":\"1\",\"leftFrontTyrekPa\":\"235\",\"rightFrontTyrekPa\":\"232\",\"leftRearTyrekPa\":\"235\",\"rightRearTyrekPa\":\"229\",\"lFrontTyreCall\":\"0\",\"rFrontTyreCall\":\"0\",\"lRearTyreCall\":\"0\",\"rRearTyreCall\":\"0\",\"chargingGun\":\"0\",\"chargingFlag\":\"3\",\"remainingCharge\":\"0\",\"lat\":\"12.3456\",\"lon\":\"78.9012\",\"sentinelMode\":\"0\"}"
   },
   "tspAuthError": {
     "resultCode": "999",

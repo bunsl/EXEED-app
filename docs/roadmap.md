@@ -2,7 +2,7 @@
 
 项目只交付 Apple、Android、HarmonyOS 三个原生 App。路线按“先可读、再可控、后洞察”推进；每个里程碑都必须能独立验收，不用演示数据替代缺失的真实能力。
 
-> 当前进度：v0.1 已提交（commit `41ac914`）；v0.2 第一批协议核心已提交（commit `2a64d5c`）；第二批凭据导入与系统安全存储已提交（commit `7415223`）；第三批只读请求/响应客户端已落地，原生网络层与云端 provider 待接入。
+> 当前进度：v0.1 已提交（commit `41ac914`）；v0.2 第一批协议核心已提交（commit `2a64d5c`）；第二批凭据导入与系统安全存储已提交（commit `7415223`）；第三批只读请求/响应客户端已提交（commit `c569d08`）；第四批字段映射与可空模型已落地，原生网络层与云端 provider 待接入。
 
 ## v0.1 — 原生三端骨架（已完成）
 
@@ -65,6 +65,15 @@
 - [x] Android：读取共享夹具的 JUnit 测试通过（请求构造、签名、响应解析、认证/业务/格式/HTTP 错误）
 - [x] HarmonyOS / Apple：实现与测试已加入，HarmonyOS 编译与 HAP 构建通过，Apple 待 macOS 运行
 - [ ] 原生 HTTP transport 与三端云端只读 provider、字段映射、UI 数据源切换
+
+**已完成的第四批（2026-12-16）**
+
+- [x] 规范模型改为可空字段，缺失与未确认数据不再用演示值补齐
+- [x] 三端 `CloudMapper`：确认字段映射、VIN 不透明 ID、VIN 尾号、时间解析、轮胎告警、坐标有效性
+- [x] `protocol/field-mapping.md` 记录已确认字段与暂不映射清单
+- [x] Android：`CloudMapperTest` 通过
+- [x] Apple：`CloudMapperTests` 已加入，待 macOS 运行；HarmonyOS：映射实现通过 ArkTS 编译
+- [ ] 原生 HTTP transport、云端 provider 与 UI 数据源切换
 
 **范围**
 

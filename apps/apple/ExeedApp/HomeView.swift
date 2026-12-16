@@ -5,21 +5,32 @@ struct HomeView: View {
     let status: VehicleStatus
     let onOpenControl: () -> Void
 
-    private var openWindowCount: Int {
+    private var windowValues: [Int?] {
         [
             status.windows.frontLeft,
             status.windows.frontRight,
             status.windows.rearLeft,
             status.windows.rearRight,
-        ].filter { $0 > 0 }.count
+        ]
+    }
+
+    private var openWindowCount: Int {
+        windowValues.compactMap { $0 }.filter { $0 > 0 }.count
     }
 
     private var windowsText: String {
-        openWindowCount == 0 ? "车窗全关" : "\(openWindowCount) 扇车窗未关"
+        if windowValues.contains(where: { $0 == nil }) {
+            return "车窗状态未知"
+        }
+        return openWindowCount == 0 ? "车窗全关" : "\(openWindowCount) 扇车窗未关"
     }
 
-    private var trunkClosed: Bool {
-        status.doors.trunk == "closed"
+    private var trunkClosed: Bool? {
+        switch status.doors.trunk {
+        case "closed": return true
+        case "open": return false
+        default: return nil
+        }
     }
 
     private var fuelText: String {
@@ -29,7 +40,7 @@ struct HomeView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
-                SourcePill()
+                SourcePill(status: status)
 
                 HeroCard(
                     status: status,
@@ -56,8 +67,10 @@ struct HomeView: View {
 }
 
 private struct SourcePill: View {
+    let status: VehicleStatus
+
     var body: some View {
-        Text("演示数据 · 云端只读接入见 v0.2")
+        Text(status.sample ? "演示数据 · 云端只读接入见 v0.2" : "云端数据 · 只读")
             .font(.system(size: 10.5))
             .foregroundStyle(Theme.accent)
             .padding(.horizontal, 10)
@@ -70,22 +83,68 @@ private struct SourcePill: View {
 private struct HeroCard: View {
     let status: VehicleStatus
     let windowsText: String
-    let trunkClosed: Bool
+    let trunkClosed: Bool?
     let fuelText: String
     let onOpenControl: () -> Void
+
+    private var lockBackground: Color {
+        switch status.doors.locked {
+        case true: return Theme.accent
+        case false: return Theme.warn
+        case nil: return Theme.surfaceHigh
+        }
+    }
+
+    private var lockTint: Color {
+        switch status.doors.locked {
+        case true: return Theme.onAccent
+        case false: return Color(hex: 0x2B1900)
+        case nil: return Theme.textMuted
+        }
+    }
+
+    private var lockText: String {
+        switch status.doors.locked {
+        case true: return "已上锁"
+        case false: return "未上锁"
+        case nil: return "门锁未知"
+        }
+    }
+
+    private var trunkText: String {
+        switch trunkClosed {
+        case true: return "后备箱已关"
+        case false: return "后备箱开启"
+        case nil: return "后备箱未知"
+        }
+    }
+
+    private var climateSummary: String {
+        var parts: [String] = []
+        if let cabin = status.climate.cabinTempC {
+            parts.append("车内 \(VehicleFormatting.compactNumber(cabin))°C")
+        }
+        if let outside = status.climate.outsideTempC {
+            parts.append("车外 \(VehicleFormatting.compactNumber(outside))°C")
+        }
+        if let target = status.climate.targetTempC {
+            parts.append("设定 \(VehicleFormatting.compactNumber(target))°C")
+        }
+        return parts.isEmpty ? "温控数据待接入" : parts.joined(separator: " · ")
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .top) {
                 MetricBlock(
-                    label: "CLTC 综合续航",
-                    value: VehicleFormatting.number(status.battery.rangeTotalKm),
+                    label: "综合续航",
+                    value: status.battery.rangeTotalKm.map { VehicleFormatting.number($0) } ?? "--",
                     unit: "km"
                 )
                 Spacer(minLength: 12)
                 MetricBlock(
                     label: "动力电池",
-                    value: String(status.battery.soc),
+                    value: status.battery.soc.map(String.init) ?? "--",
                     unit: "%",
                     alignment: .trailing
                 )
@@ -100,27 +159,30 @@ private struct HeroCard: View {
                     .accessibilityLabel("车辆侧面线稿示意图")
 
                 Circle()
-                    .fill(status.doors.locked ? Theme.accent : Theme.warn)
+                    .fill(lockBackground)
                     .frame(width: 42, height: 42)
                     .overlay(
-                        Image(systemName: status.doors.locked ? "lock.fill" : "lock.open.fill")
+                        Image(systemName: status.doors.locked == false ? "lock.open.fill" : "lock.fill")
                             .font(.system(size: 17, weight: .bold))
-                            .foregroundStyle(status.doors.locked ? Theme.onAccent : Color(hex: 0x2B1900))
+                            .foregroundStyle(lockTint)
                     )
                     .offset(y: 8)
-                    .accessibilityLabel(status.doors.locked ? "车辆已锁定" : "车辆未锁定")
+                    .accessibilityLabel(lockText)
             }
             .frame(maxWidth: .infinity)
             .frame(height: 166)
 
             HStack(spacing: 7) {
                 StatusPill(
-                    text: status.doors.locked ? "已上锁" : "未上锁",
+                    text: lockText,
                     isGood: status.doors.locked
                 )
-                StatusPill(text: windowsText, isGood: openWindowCount == 0)
                 StatusPill(
-                    text: trunkClosed ? "后备箱已关" : "后备箱开启",
+                    text: windowsText,
+                    isGood: windowsText == "车窗状态未知" ? nil : windowsText == "车窗全关"
+                )
+                StatusPill(
+                    text: trunkText,
                     isGood: trunkClosed
                 )
             }
@@ -132,8 +194,7 @@ private struct HeroCard: View {
 
             HStack(alignment: .center, spacing: 10) {
                 Text(
-                    "车内 \(VehicleFormatting.compactNumber(status.climate.cabinTempC))°C · " +
-                    "车外 \(VehicleFormatting.compactNumber(status.climate.outsideTempC))°C\(fuelText)"
+                    "\(climateSummary)\(fuelText)"
                 )
                 .font(.system(size: 11))
                 .foregroundStyle(Theme.textMuted)
@@ -155,14 +216,6 @@ private struct HeroCard: View {
         .overlay(Theme.cardShape.stroke(Theme.accent.opacity(0.25), lineWidth: 1))
     }
 
-    private var openWindowCount: Int {
-        [
-            status.windows.frontLeft,
-            status.windows.frontRight,
-            status.windows.rearLeft,
-            status.windows.rearRight,
-        ].filter { $0 > 0 }.count
-    }
 }
 
 private struct MetricBlock: View {
@@ -192,24 +245,45 @@ private struct MetricBlock: View {
 
 private struct StatusPill: View {
     let text: String
-    let isGood: Bool
+    let isGood: Bool?
+
+    private var foreground: Color {
+        switch isGood {
+        case true: return Theme.accent
+        case false: return Theme.warn
+        case nil: return Theme.textMuted
+        }
+    }
+
+    private var background: Color {
+        switch isGood {
+        case true: return Theme.accentSoft
+        case false: return Theme.warn.opacity(0.11)
+        case nil: return Theme.surfaceHigh
+        }
+    }
+
+    private var border: Color {
+        switch isGood {
+        case true: return Theme.accent.opacity(0.25)
+        case false: return Theme.warn.opacity(0.28)
+        case nil: return Theme.lineStrong
+        }
+    }
 
     var body: some View {
         Text(text)
             .font(.system(size: 11, weight: .medium))
-            .foregroundStyle(isGood ? Theme.accent : Theme.warn)
+            .foregroundStyle(foreground)
             .lineLimit(1)
             .minimumScaleFactor(0.8)
             .frame(maxWidth: .infinity)
             .padding(.horizontal, 4)
             .padding(.vertical, 8)
-            .background(isGood ? Theme.accentSoft : Theme.warn.opacity(0.11), in: Capsule())
+            .background(background, in: Capsule())
             .overlay(
                 Capsule()
-                    .stroke(
-                        isGood ? Theme.accent.opacity(0.25) : Theme.warn.opacity(0.28),
-                        lineWidth: 1
-                    )
+                    .stroke(border, lineWidth: 1)
             )
     }
 }
@@ -217,7 +291,7 @@ private struct StatusPill: View {
 private struct SummaryGrid: View {
     let status: VehicleStatus
     let windowsText: String
-    let trunkClosed: Bool
+    let trunkClosed: Bool?
 
     private let columns = [
         GridItem(.flexible(), spacing: 10),
@@ -225,22 +299,73 @@ private struct SummaryGrid: View {
     ]
 
     private var chargingDetail: String {
-        if status.charging.charging {
+        if status.charging.charging == true {
             return "充电中"
         }
-        return status.charging.plugged ? "已插枪 · 未充电" : "未插枪"
+        if status.charging.plugged == true {
+            return "已插枪 · 未充电"
+        }
+        if status.charging.plugged == false {
+            return "未插枪"
+        }
+        if status.charging.charging == false {
+            return "未充电"
+        }
+        return "充电状态未知"
     }
 
     private var climateDetail: String {
-        let setting = status.climate.on ? "风量 \(status.climate.fanLevel) 档" : "空调关闭"
-        return "设定 \(VehicleFormatting.compactNumber(status.climate.targetTempC))°C · \(setting)"
+        var parts: [String] = []
+        if let target = status.climate.targetTempC {
+            parts.append("设定 \(VehicleFormatting.compactNumber(target))°C")
+        }
+        switch status.climate.on {
+        case true:
+            if let fan = status.climate.fanLevel {
+                parts.append("风量 \(fan) 档")
+            } else {
+                parts.append("空调开启")
+            }
+        case false:
+            parts.append("空调关闭")
+        case nil:
+            break
+        }
+        return parts.isEmpty ? "空调状态未知" : parts.joined(separator: " · ")
     }
 
     private var pressureText: String {
-        if status.tires.unit == "kpa" {
-            return "\(VehicleFormatting.kpaToBar(status.tires.fl)) bar"
+        guard let frontLeft = status.tires.fl else {
+            return "--"
         }
-        return "\(VehicleFormatting.compactNumber(status.tires.fl)) \(status.tires.unit)"
+        if status.tires.unit == "kpa" {
+            return "\(VehicleFormatting.kpaToBar(frontLeft)) bar"
+        }
+        return "\(VehicleFormatting.compactNumber(frontLeft)) \(status.tires.unit)"
+    }
+
+    private var tireDetail: String {
+        switch status.tires.warning {
+        case true: return "胎压告警，请检查"
+        case false: return "四轮胎压正常"
+        case nil: return "胎压状态未知"
+        }
+    }
+
+    private var lockValue: String {
+        switch status.doors.locked {
+        case true: return "已锁定"
+        case false: return "未锁定"
+        case nil: return "状态未知"
+        }
+    }
+
+    private var trunkDetail: String {
+        switch trunkClosed {
+        case true: return "后备箱已关"
+        case false: return "后备箱开启"
+        case nil: return "后备箱状态未知"
+        }
     }
 
     var body: some View {
@@ -248,14 +373,14 @@ private struct SummaryGrid: View {
             StatTile(
                 icon: "bolt.fill",
                 label: "纯电续航",
-                value: VehicleFormatting.number(status.battery.rangeEvKm),
+                value: status.battery.rangeEvKm.map { VehicleFormatting.number($0) } ?? "--",
                 unit: "km",
                 detail: chargingDetail
             )
             StatTile(
                 icon: "thermometer.medium",
                 label: "车内温度",
-                value: VehicleFormatting.compactNumber(status.climate.cabinTempC),
+                value: status.climate.cabinTempC.map { VehicleFormatting.compactNumber($0) } ?? "--",
                 unit: "°C",
                 detail: climateDetail
             )
@@ -264,14 +389,14 @@ private struct SummaryGrid: View {
                 label: "四轮胎压",
                 value: pressureText,
                 unit: nil,
-                detail: status.tires.warning ? "胎压告警，请检查" : "四轮胎压正常"
+                detail: tireDetail
             )
             StatTile(
-                icon: status.doors.locked ? "lock.fill" : "lock.open.fill",
+                icon: status.doors.locked == false ? "lock.open.fill" : "lock.fill",
                 label: "门锁状态",
-                value: status.doors.locked ? "已锁定" : "未锁定",
+                value: lockValue,
                 unit: nil,
-                detail: "\(windowsText) · \(trunkClosed ? "后备箱已关" : "后备箱开启")"
+                detail: "\(windowsText) · \(trunkDetail)"
             )
         }
     }
@@ -332,6 +457,27 @@ private struct StatTile: View {
 private struct LocationCard: View {
     let status: VehicleStatus
 
+    private var address: String {
+        if let address = status.location.address {
+            return address
+        }
+        if status.location.lat != nil && status.location.lng != nil {
+            return "位置已上报"
+        }
+        return "暂无位置数据"
+    }
+
+    private var detail: String {
+        var parts: [String] = []
+        if let spot = status.location.parkingSpot, !spot.isEmpty {
+            parts.append(spot)
+        }
+        if let updatedAt = status.location.updatedAt {
+            parts.append("更新于 \(VehicleFormatting.relativeTime(updatedAt))")
+        }
+        return parts.isEmpty ? "等待位置数据" : parts.joined(separator: " · ")
+    }
+
     var body: some View {
         HStack(spacing: 12) {
             Image(systemName: "mappin.and.ellipse")
@@ -344,12 +490,12 @@ private struct LocationCard: View {
                 )
 
             VStack(alignment: .leading, spacing: 2) {
-                EyebrowText(text: "示例位置")
-                Text(status.location.address)
+                EyebrowText(text: status.sample ? "示例位置" : "车辆位置")
+                Text(address)
                     .font(.system(size: 12.5, weight: .semibold))
                     .foregroundStyle(Theme.textPrimary)
                     .lineLimit(1)
-                Text("\(status.location.parkingSpot) · 更新于 \(VehicleFormatting.relativeTime(status.location.updatedAt))")
+                Text(detail)
                     .font(.system(size: 11))
                     .foregroundStyle(Theme.textMuted)
                     .lineLimit(1)
