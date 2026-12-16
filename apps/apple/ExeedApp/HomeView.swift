@@ -89,33 +89,33 @@ private struct HeroCard: View {
 
     private var lockBackground: Color {
         switch status.doors.locked {
-        case true: return Theme.accent
-        case false: return Theme.warn
-        case nil: return Theme.surfaceHigh
+        case .some(true): return Theme.accent
+        case .some(false): return Theme.warn
+        case .none: return Theme.surfaceHigh
         }
     }
 
     private var lockTint: Color {
         switch status.doors.locked {
-        case true: return Theme.onAccent
-        case false: return Theme.onWarn
-        case nil: return Theme.textMuted
+        case .some(true): return Theme.onAccent
+        case .some(false): return Theme.onWarn
+        case .none: return Theme.textMuted
         }
     }
 
     private var lockText: String {
         switch status.doors.locked {
-        case true: return "已上锁"
-        case false: return "未上锁"
-        case nil: return "门锁未知"
+        case .some(true): return "已上锁"
+        case .some(false): return "未上锁"
+        case .none: return "门锁未知"
         }
     }
 
     private var trunkText: String {
         switch trunkClosed {
-        case true: return "后备箱已关"
-        case false: return "后备箱开启"
-        case nil: return "后备箱未知"
+        case .some(true): return "后备箱已关"
+        case .some(false): return "后备箱开启"
+        case .none: return "后备箱未知"
         }
     }
 
@@ -249,25 +249,25 @@ private struct StatusPill: View {
 
     private var foreground: Color {
         switch isGood {
-        case true: return Theme.accent
-        case false: return Theme.warn
-        case nil: return Theme.textMuted
+        case .some(true): return Theme.accent
+        case .some(false): return Theme.warn
+        case .none: return Theme.textMuted
         }
     }
 
     private var background: Color {
         switch isGood {
-        case true: return Theme.accentSoft
-        case false: return Theme.warn.opacity(0.11)
-        case nil: return Theme.surfaceHigh
+        case .some(true): return Theme.accentSoft
+        case .some(false): return Theme.warn.opacity(0.11)
+        case .none: return Theme.surfaceHigh
         }
     }
 
     private var border: Color {
         switch isGood {
-        case true: return Theme.accent.opacity(0.25)
-        case false: return Theme.warn.opacity(0.28)
-        case nil: return Theme.lineStrong
+        case .some(true): return Theme.accent.opacity(0.25)
+        case .some(false): return Theme.warn.opacity(0.28)
+        case .none: return Theme.lineStrong
         }
     }
 
@@ -320,15 +320,15 @@ private struct SummaryGrid: View {
             parts.append("设定 \(VehicleFormatting.compactNumber(target))°C")
         }
         switch status.climate.on {
-        case true:
+        case .some(true):
             if let fan = status.climate.fanLevel {
                 parts.append("风量 \(fan) 档")
             } else {
                 parts.append("空调开启")
             }
-        case false:
+        case .some(false):
             parts.append("空调关闭")
-        case nil:
+        case .none:
             break
         }
         return parts.isEmpty ? "空调状态未知" : parts.joined(separator: " · ")
@@ -346,25 +346,25 @@ private struct SummaryGrid: View {
 
     private var tireDetail: String {
         switch status.tires.warning {
-        case true: return "胎压告警，请检查"
-        case false: return "四轮胎压正常"
-        case nil: return "胎压状态未知"
+        case .some(true): return "胎压告警，请检查"
+        case .some(false): return "四轮胎压正常"
+        case .none: return "胎压状态未知"
         }
     }
 
     private var lockValue: String {
         switch status.doors.locked {
-        case true: return "已锁定"
-        case false: return "未锁定"
-        case nil: return "状态未知"
+        case .some(true): return "已锁定"
+        case .some(false): return "未锁定"
+        case .none: return "状态未知"
         }
     }
 
     private var trunkDetail: String {
         switch trunkClosed {
-        case true: return "后备箱已关"
-        case false: return "后备箱开启"
-        case nil: return "后备箱状态未知"
+        case .some(true): return "后备箱已关"
+        case .some(false): return "后备箱开启"
+        case .none: return "后备箱状态未知"
         }
     }
 

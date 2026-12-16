@@ -87,11 +87,11 @@ struct TopBarView: View {
 
     private var onlineText: String {
         switch status.online {
-        case true:
+        case .some(true):
             return "在线"
-        case false:
+        case .some(false):
             return "离线"
-        case nil:
+        case .none:
             return "状态未知"
         }
     }
