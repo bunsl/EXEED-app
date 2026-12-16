@@ -37,5 +37,17 @@
 	</array>
 	<key>UIUserInterfaceStyle</key>
 	<string>Dark</string>
+	<key>ExeedEAppAppId</key>
+	<string>$(EXEED_EAPP_APP_ID)</string>
+	<key>ExeedEAppSecret</key>
+	<string>$(EXEED_EAPP_SECRET)</string>
+	<key>ExeedTspAppId</key>
+	<string>$(EXEED_TSP_APP_ID)</string>
+	<key>ExeedTspSecret</key>
+	<string>$(EXEED_TSP_SECRET)</string>
+	<key>ExeedEAppBaseUrl</key>
+	<string>$(EXEED_EAPP_BASE_URL)</string>
+	<key>ExeedTspBaseUrl</key>
+	<string>$(EXEED_TSP_BASE_URL)</string>
 </dict>
 </plist>

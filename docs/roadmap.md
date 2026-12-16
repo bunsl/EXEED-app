@@ -2,7 +2,7 @@
 
 项目只交付 Apple、Android、HarmonyOS 三个原生 App。路线按“先可读、再可控、后洞察”推进；每个里程碑都必须能独立验收，不用演示数据替代缺失的真实能力。
 
-> 当前进度：v0.1 已提交（commit `41ac914`）；v0.2 第一批协议核心已提交（commit `2a64d5c`）；第二批凭据导入与系统安全存储已提交（commit `7415223`）；第三批只读请求/响应客户端已提交（commit `c569d08`）；第四批字段映射与可空模型已落地，原生网络层与云端 provider 待接入。
+> 当前进度：v0.1 已提交（commit `41ac914`）；v0.2 第一至四批已提交；第五批原生 HTTP transport、协议参数注入与云端 Provider 已落地（Android 测试通过），UI 数据源切换与三套主题待接入。
 
 ## v0.1 — 原生三端骨架（已完成）
 
@@ -74,6 +74,17 @@
 - [x] Android：`CloudMapperTest` 通过
 - [x] Apple：`CloudMapperTests` 已加入，待 macOS 运行；HarmonyOS：映射实现通过 ArkTS 编译
 - [ ] 原生 HTTP transport、云端 provider 与 UI 数据源切换
+
+**已完成的第五批（2026-12-16）**
+
+- [x] Android：`UrlConnectionProtocolTransport`、`ExeedCloudVehicleProvider`；`sdk_token` 内存缓存、到期前刷新、TSP 认证失败重试一次、非认证错误不重试
+- [x] Android：`ProtocolConfigs` 从构建环境变量读取 `BuildConfig`；不提交协议参数
+- [x] Apple：`URLSessionProtocolTransport`、`ExeedCloudVehicleProvider`、`ExeedProtocolConfigLoader`；`Info.plist` 占位注入
+- [x] HarmonyOS：`HttpProtocolTransport`、`ExeedCloudVehicleProvider`、`ProtocolConfigLoader`；rawfile 配置示例与忽略规则
+- [x] Android：Provider 与 transport 测试通过（含本地 HTTP 回环服务器）
+- [x] 文档：`docs/configuration.md`
+- [ ] Apple / HarmonyOS：本轮新增实现需在 macOS 与 DevEco 运行环境中验证
+- [ ] 三端 UI 数据源切换、网络权限与错误/刷新状态
 
 **范围**
 

@@ -51,7 +51,7 @@
 - 包标识暂用 `com.example.exeed`；正式签名与发布前需要替换。
 - 仅实现深色主题；白天与“电量 × 时段”自动配色在 v0.2 补齐到三端。
 
-**v0.2 进行中：** 三端已加入协议核心（eApp / TSP 签名、token 规范化与 JWT `exp` 读取）、只读请求/响应客户端（车辆列表、`sdk_token` 换取、车况请求）、本机凭据导入与字段映射。规范模型的可空字段表示“接口未返回或未确认”，映射规则见 [field-mapping.md](protocol/field-mapping.md)。Android 单元测试（协议、凭据、映射）通过，模拟器验证了凭据持久化；HarmonyOS 编译与 HAP 构建通过；Apple 测试已添加、待在 macOS 上运行。原生 HTTP transport、云端 provider 与 UI 数据源切换、三套主题尚未接入。
+**v0.2 进行中：** 三端已加入协议核心（eApp / TSP 签名、token 规范化与 JWT `exp` 读取）、只读请求/响应客户端（车辆列表、`sdk_token` 换取、车况请求）、本机凭据导入、字段映射，以及原生 HTTP transport 与只读云端 Provider。协议参数通过构建环境注入，见 [configuration.md](docs/configuration.md)。Android 单元测试（协议、凭据、映射、Provider、transport）通过，模拟器验证了凭据持久化；HarmonyOS 编译与 HAP 构建通过；Apple 测试已添加、待在 macOS 上运行。UI 数据源切换、网络权限启用与三套主题尚未接入。
 
 ## 架构
 
@@ -190,6 +190,7 @@ xcodebuild -project ExeedApp.xcodeproj -scheme ExeedApp \
 - [共享协议契约](protocol/README.md) 与 [合成车辆状态](protocol/fixtures/demo-status.json)
 - [参考仓库分析](docs/reference-analysis.md)
 - [架构与边界](docs/architecture.md)
+- [协议参数注入](docs/configuration.md)
 - [里程碑路线图](docs/roadmap.md)
 - 设计源文件：[车辆线稿（深色）](design/car-sketch-dark.svg)、[车辆线稿（浅色）](design/car-sketch-light.svg)、[应用图标](design/app-icon.svg)
 

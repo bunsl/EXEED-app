@@ -147,7 +147,7 @@ export interface VehicleProvider {
 
 三端各自实现同一套只读流程，语义保持一致：
 
-> 当前进展：三端已实现 eApp / TSP 签名、token 规范化、本机凭据导入与系统安全存储、带可注入 transport 的只读客户端，以及确认字段的规范映射。请求构造与响应解析由共享向量和合成响应包约束；映射规则见 [field-mapping.md](../protocol/field-mapping.md)。原生 HTTP transport、云端 provider 与 UI 数据源切换、三套主题仍属于后续批次。
+> 当前进展：三端已实现 eApp / TSP 签名、token 规范化、本机凭据导入与系统安全存储、带可注入 transport 的只读客户端、确认字段的规范映射，以及原生 HTTP transport 与只读云端 Provider。请求构造与响应解析由共享向量和合成响应包约束；映射规则见 [field-mapping.md](../protocol/field-mapping.md)。UI 数据源切换、网络权限启用与三套主题仍属于后续批次。
 
 1. **导入 eApp token。** 在 App 的受保护设置流程中粘贴 eApp token；客户端校验格式后保存。参考实现尚无闭环的星途短信登录入口，所以 v0.2 不假设可以自动登录。
 2. **获取车辆。** 按 eApp 签名规则调用车辆列表接口；在本地维护 `vehicleId ↔ VIN` 映射，对外只展示脱敏信息。
@@ -164,11 +164,11 @@ export interface VehicleProvider {
 | Android | Android Keystore AES-256-GCM 密钥加密 token，密文与 IV 写入应用私有 SharedPreferences | 已实现 `AndroidTokenStore`；明文不落盘；`allowBackup=false` 已设置 |
 | HarmonyOS | Asset Store Kit（`@kit.AssetStoreKit`），`DEVICE_FIRST_UNLOCKED` | 已实现 `AssetTokenStore`；不写明文 preferences；日志与错误上报脱敏 |
 
-三端均已交付“凭据与连接”入口：从顶部设置按钮打开，可粘贴 eApp token、校验 JWT 与过期时间、保存到系统安全存储并清除。当前只完成本地校验，不会发起网络请求。Android 模拟器已验证导入、密文落盘、重启后读取与清除；HarmonyOS 通过编译与 HAP 构建；Apple 待 macOS 运行验证。
+三端均已交付“凭据与连接”入口：从顶部设置按钮打开，可粘贴 eApp token、校验 JWT 与过期时间、保存到系统安全存储并清除。当前应用还停在演示数据模式，UI 尚未调用云端 Provider，也未申请网络权限。Android 模拟器已验证导入、密文落盘、重启后读取与清除；HarmonyOS 通过编译与 HAP 构建；Apple 待 macOS 运行验证。
 
 ### 4.2 App 级协议参数
 
-参考 SDK 将 app 级协议参数编译进客户端。本项目沿用该形态，因此这些参数不应被视为秘密，也不能当作安全边界；它们不是用户账号凭据。仓库只放占位配置与合成测试向量，真实取值通过发布配置注入（例如 xcconfig / BuildConfig / resource），不进入日志、Issue 或提交历史。用户 token 仍是需要保护的敏感数据。
+参考 SDK 将 app 级协议参数编译进客户端。本项目沿用该形态，因此这些参数不应被视为秘密，也不应被当作安全边界；它们不是用户账号凭据。仓库只放占位配置与合成测试向量，真实取值通过构建环境注入：Android 使用环境变量写入 `BuildConfig`，Apple 使用 build settings 写入 `Info.plist`，HarmonyOS 读取被忽略的 `rawfile/protocol_config.json`。键名与步骤见 [configuration.md](configuration.md)。用户 token 仍是需要保护的敏感数据。
 
 ### 4.3 轮询、新鲜度与错误
 

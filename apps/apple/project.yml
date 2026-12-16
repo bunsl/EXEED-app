@@ -48,6 +48,12 @@ targets:
         TARGETED_DEVICE_FAMILY: "1,2"
         MARKETING_VERSION: 0.1.0
         CURRENT_PROJECT_VERSION: 1
+        EXEED_EAPP_APP_ID: ""
+        EXEED_EAPP_SECRET: ""
+        EXEED_TSP_APP_ID: ""
+        EXEED_TSP_SECRET: ""
+        EXEED_EAPP_BASE_URL: ""
+        EXEED_TSP_BASE_URL: ""
 
   ExeedCoreTests:
     type: bundle.unit-test

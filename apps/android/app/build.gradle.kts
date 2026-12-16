@@ -4,6 +4,9 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+fun buildConfigString(value: String): String =
+    "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+
 android {
     namespace = "com.example.exeed"
     compileSdk = 35
@@ -14,6 +17,36 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "0.1.0"
+        buildConfigField(
+            "String",
+            "EXEED_EAPP_APP_ID",
+            buildConfigString(System.getenv("EXEED_EAPP_APP_ID")?.trim().orEmpty()),
+        )
+        buildConfigField(
+            "String",
+            "EXEED_EAPP_SECRET",
+            buildConfigString(System.getenv("EXEED_EAPP_SECRET")?.trim().orEmpty()),
+        )
+        buildConfigField(
+            "String",
+            "EXEED_TSP_APP_ID",
+            buildConfigString(System.getenv("EXEED_TSP_APP_ID")?.trim().orEmpty()),
+        )
+        buildConfigField(
+            "String",
+            "EXEED_TSP_SECRET",
+            buildConfigString(System.getenv("EXEED_TSP_SECRET")?.trim().orEmpty()),
+        )
+        buildConfigField(
+            "String",
+            "EXEED_EAPP_BASE_URL",
+            buildConfigString(System.getenv("EXEED_EAPP_BASE_URL")?.trim().orEmpty()),
+        )
+        buildConfigField(
+            "String",
+            "EXEED_TSP_BASE_URL",
+            buildConfigString(System.getenv("EXEED_TSP_BASE_URL")?.trim().orEmpty()),
+        )
     }
 
     buildTypes {
@@ -37,6 +70,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     packaging {
@@ -62,6 +96,7 @@ dependencies {
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
 
     debugImplementation("androidx.compose.ui:ui-tooling")
 

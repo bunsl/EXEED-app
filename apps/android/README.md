@@ -11,6 +11,7 @@ Kotlin + Jetpack Compose client for Android 8.0+ (API 26+).
 - v0.2 第二批：顶部设置入口打开“连接与凭据”弹层；token 经 Keystore AES-256-GCM 加密后存入私有 SharedPreferences，支持重启读取和清除。
 - v0.2 第三批：`ExeedCloudClient` 与可注入 transport / environment 的只读协议客户端；车辆列表、`sdk_token` 换取与 TSP 车况请求由共享合成夹具测试，尚未接入真实网络与 UI。
 - v0.2 第四批：`data/CloudMapper.kt` 把确认字段映射到可空规范模型；未确认字段（车窗、充电枪、哨兵等）保持为空，VIN 使用不可逆标识与尾号。
+- v0.2 第五批：`UrlConnectionProtocolTransport`、`ExeedCloudVehicleProvider` 与 `ProtocolConfigs`；协议参数由环境变量写入 `BuildConfig`，Provider 负责 `sdk_token` 缓存/刷新和认证失败重试一次。UI 尚未切换到云端，Manifest 仍未申请 `INTERNET`。
 
 ## 工具链
 
@@ -49,3 +50,5 @@ app/src/main/java/com/example/exeed/
 1. 在 `data/` 增加 EXEED 云端只读 provider，补齐请求构造、响应解析、`sdk_token` 刷新与字段映射，保持 UI 契约稳定。
 2. 接入会话刷新与日志脱敏；eApp token 已由 `AndroidTokenStore` 保存。
 3. v0.2 增加白天 / 自动配色主题，与 Apple、Harmony 两端对齐。
+
+协议参数配置步骤见 [docs/configuration.md](../../docs/configuration.md)。

@@ -35,3 +35,5 @@ oh_modules/
 # Logs and tooling
 *.log
 pnpm-debug.log*
+# Local HarmonyOS protocol parameters; never commit real app-level values.
+apps/harmony/entry/src/main/resources/rawfile/protocol_config.json

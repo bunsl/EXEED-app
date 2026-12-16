@@ -89,7 +89,7 @@ v0.2 第一版映射表见 [field-mapping.md](field-mapping.md)：只映射 `con
 | Android | `apps/android/app/src/main/java/com/example/exeed/protocol/ProtocolTypes.kt`、`ExeedCloudClient.kt`、`SystemProtocolEnvironment.kt` | `app/src/test/java/com/example/exeed/ExeedCloudClientTest.kt`，读取共享夹具，JUnit 通过 |
 | HarmonyOS | `apps/harmony/entry/src/main/ets/protocol/ProtocolTypes.ets`、`ExeedCloudClient.ets`、`SystemProtocolEnvironment.ets` | 随 ArkTS 编译与 HAP 构建验证 |
 
-后续批次（尚未完成）：原生 HTTP transport 适配、云端 provider 与数据源切换、三套主题。
+当前三端已实现原生 HTTP transport 与 `ExeedCloudVehicleProvider`（内存 `sdk_token` 缓存、到期前刷新、TSP 认证失败重试一次）；UI 数据源切换与三套主题属于后续批次。
 
 签名向量使用测试专用 appId / secret，例如 `test-eapp-secret`、`test-tsp-secret`，不代表任何真实服务配置。向量与三端测试位置：
 
