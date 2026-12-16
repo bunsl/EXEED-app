@@ -1,3 +1,4 @@
+import { DataSourceMode } from '../data/DataSourceMode';
 import { TokenTools } from '../protocol/TokenTools';
 import { AssetTokenStore } from '../security/AssetTokenStore';
 import {
@@ -18,9 +19,12 @@ import { formatEpochSeconds } from '../util/Format';
 @Component
 export struct SessionSheetView {
   @Prop savedToken: string = '';
+  @Prop mode: DataSourceMode = DataSourceMode.DEMO;
+  @Prop protocolConfigured: boolean = false;
   onDismiss: () => void = () => {};
   onSaved: (token: string) => void = (token: string) => {};
   onCleared: () => void = () => {};
+  onSelectMode: (mode: DataSourceMode) => void = (mode: DataSourceMode) => {};
   @State input: string = '';
   @State message: string = '';
   @State isError: boolean = false;
@@ -35,6 +39,20 @@ export struct SessionSheetView {
       return `token 到期时间约 ${formatEpochSeconds(expiry)}`;
     }
     return '已保存 token，到期时间未识别';
+  }
+
+  private cloudAvailable(): boolean {
+    return this.savedToken.length > 0 && this.protocolConfigured;
+  }
+
+  private dataSourceHint(): string {
+    if (!this.protocolConfigured) {
+      return '云端只读需要 app 级协议参数；当前构建未配置。';
+    }
+    if (this.savedToken.length === 0) {
+      return '保存有效 eApp token 后即可切换到云端只读。';
+    }
+    return '云端只读只读取车况；写操作保持关闭。';
   }
 
   private async saveToken(): Promise<void> {
@@ -125,6 +143,69 @@ export struct SessionSheetView {
     .alignItems(VerticalAlign.Center)
   }
 
+  @Builder
+  sourceOption(label: string, selected: boolean, enabled: boolean, action: () => void) {
+    Text(label)
+      .fontSize(11.5)
+      .fontWeight(selected ? FontWeight.Medium : FontWeight.Regular)
+      .fontColor(!enabled ? COLOR_TEXT_FAINT : selected ? COLOR_ACCENT : COLOR_TEXT_PRIMARY)
+      .textAlign(TextAlign.Center)
+      .layoutWeight(1)
+      .padding({ top: 10, bottom: 10 })
+      .borderRadius(12)
+      .backgroundColor(selected ? COLOR_ACCENT_SOFT : COLOR_SURFACE)
+      .border({ width: 1, color: selected ? COLOR_ACCENT : COLOR_LINE_STRONG })
+      .onClick(() => {
+        if (enabled) {
+          action();
+        }
+      })
+  }
+
+  @Builder
+  dataSourceCard() {
+    Column({ space: 9 }) {
+      Row() {
+        Text('数据源')
+          .fontSize(12.5)
+          .fontWeight(FontWeight.Medium)
+          .fontColor(COLOR_TEXT_PRIMARY)
+          .layoutWeight(1)
+        Text(this.protocolConfigured ? '协议参数已配置' : '协议参数未配置')
+          .fontSize(10.5)
+          .fontColor(this.protocolConfigured ? COLOR_ACCENT : COLOR_WARN)
+      }
+      .width('100%')
+      .alignItems(VerticalAlign.Center)
+
+      Row({ space: 8 }) {
+        this.sourceOption('演示数据', this.mode === DataSourceMode.DEMO, true, () => {
+          this.onSelectMode(DataSourceMode.DEMO);
+          this.message = '已切换到演示数据';
+          this.isError = false;
+        })
+        this.sourceOption('云端只读', this.mode === DataSourceMode.CLOUD, this.cloudAvailable(), () => {
+          this.onSelectMode(DataSourceMode.CLOUD);
+          this.message = '正在切换到云端只读数据';
+          this.isError = false;
+        })
+      }
+      .width('100%')
+
+      Text(this.dataSourceHint())
+        .fontSize(10.5)
+        .lineHeight(15)
+        .fontColor(COLOR_TEXT_MUTED)
+        .width('100%')
+    }
+    .width('100%')
+    .padding(13)
+    .borderRadius(16)
+    .backgroundColor(COLOR_SURFACE)
+    .border({ width: 1, color: COLOR_LINE })
+    .alignItems(HorizontalAlign.Start)
+  }
+
   build() {
     Stack({ alignContent: Alignment.Bottom }) {
       Column()
@@ -176,7 +257,7 @@ export struct SessionSheetView {
         .width('100%')
         .alignItems(VerticalAlign.Center)
 
-        Text('token 只保存在本机系统安全存储中，用于后续接入 EXEED 云端只读接口。当前首页仍是演示数据，不会因为保存 token 而发起网络请求。')
+        Text('eApp token 只保存在本机系统安全存储中。保存后可在下方选择演示数据或云端只读；云端模式只读取车况，不启用写操作。')
           .fontSize(12)
           .lineHeight(19)
           .fontColor(COLOR_TEXT_MUTED)
@@ -185,6 +266,7 @@ export struct SessionSheetView {
         Scroll() {
           Column({ space: 12 }) {
             this.statusCard()
+            this.dataSourceCard()
 
             TextInput({ placeholder: '粘贴 eApp token（eyJ...）', text: this.input })
               .type(InputType.Password)
@@ -238,7 +320,7 @@ export struct SessionSheetView {
             }
             .width('100%')
 
-            Text('只读阶段不会展示或记录完整 token。明文仅用于本地校验与后续换取 sdk_token；网络请求尚未启用。')
+            Text('只读阶段不会展示或记录完整 token。明文仅用于本地校验与换取 sdk_token；未配置协议参数时不会发起云端请求。')
               .fontSize(10.5)
               .lineHeight(16)
               .fontColor(COLOR_TEXT_FAINT)

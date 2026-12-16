@@ -63,7 +63,7 @@ v0.2 第一版映射表见 [field-mapping.md](field-mapping.md)：只映射 `con
 
 ## 本机凭据导入与存储（v0.2 第二批）
 
-三端都提供顶部设置入口和“连接与凭据”弹层：粘贴 eApp token 后校验三段 JWT、`exp` 与有效期，再写入各平台系统安全存储。输入与状态不写日志、不回显完整 token；当前只做本地校验，不发起网络请求。
+三端都提供顶部设置入口和“连接与凭据”弹层：粘贴 eApp token 后校验三段 JWT、`exp` 与有效期，再写入各平台系统安全存储。输入与状态不写日志、不回显完整 token；是否发起云端请求取决于协议配置、已保存 token 和用户选择的数据源。
 
 | 平台 | 安全存储 | 实现位置 |
 | --- | --- | --- |
@@ -89,7 +89,7 @@ v0.2 第一版映射表见 [field-mapping.md](field-mapping.md)：只映射 `con
 | Android | `apps/android/app/src/main/java/com/example/exeed/protocol/ProtocolTypes.kt`、`ExeedCloudClient.kt`、`SystemProtocolEnvironment.kt` | `app/src/test/java/com/example/exeed/ExeedCloudClientTest.kt`，读取共享夹具，JUnit 通过 |
 | HarmonyOS | `apps/harmony/entry/src/main/ets/protocol/ProtocolTypes.ets`、`ExeedCloudClient.ets`、`SystemProtocolEnvironment.ets` | 随 ArkTS 编译与 HAP 构建验证 |
 
-当前三端已实现原生 HTTP transport 与 `ExeedCloudVehicleProvider`（内存 `sdk_token` 缓存、到期前刷新、TSP 认证失败重试一次）；UI 数据源切换与三套主题属于后续批次。
+当前三端已实现原生 HTTP transport、`ExeedCloudVehicleProvider`（内存 `sdk_token` 缓存、到期前刷新、TSP 认证失败重试一次）以及 UI“演示数据 / 云端只读”切换、加载/错误态与手动刷新；自动轮询与三套主题属于后续批次。
 
 签名向量使用测试专用 appId / secret，例如 `test-eapp-secret`、`test-tsp-secret`，不代表任何真实服务配置。向量与三端测试位置：
 
@@ -101,10 +101,9 @@ v0.2 第一版映射表见 [field-mapping.md](field-mapping.md)：只映射 `con
 
 ## v0.2 还需要补充的内容
 
-1. 原始字段 → 规范字段的映射表及未确认枚举清单。
-2. sdk_token 等会话元数据（过期时间、刷新时间、来源）与错误码表；不包含 token 明文。
-3. 真实车况响应剥离个人信息后的结构样例；不得提交真实 VIN、位置、账号或完整响应。
-4. 原生 HTTP transport 封装、云端 provider 与 UI 数据源切换。
+1. 默认 60 秒自动轮询、关闭自动刷新与后台刷新策略。
+2. 深色 / 白天 / 自动配色三套主题在三端对齐。
+3. Apple 与 HarmonyOS 运行验证、真实账号联调；继续扩充已确认字段映射。
 
 ## 安全规则
 

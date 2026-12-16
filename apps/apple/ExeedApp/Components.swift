@@ -83,6 +83,7 @@ struct TopBarView: View {
     let vehicle: VehicleSummary
     let status: VehicleStatus
     let onOpenSettings: () -> Void
+    let onRefresh: (() -> Void)?
 
     private var onlineText: String {
         switch status.online {
@@ -130,6 +131,22 @@ struct TopBarView: View {
                 }
 
                 Spacer(minLength: 0)
+
+                if let onRefresh {
+                    Button(action: onRefresh) {
+                        Image(systemName: "arrow.clockwise")
+                            .font(.system(size: 15, weight: .medium))
+                            .foregroundStyle(Theme.textMuted)
+                            .frame(width: 38, height: 38)
+                            .background(Theme.surface, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 13, style: .continuous)
+                                    .stroke(Theme.line, lineWidth: 1)
+                            )
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("刷新云端车况")
+                }
 
                 Button(action: onOpenSettings) {
                     Image(systemName: "gearshape.fill")

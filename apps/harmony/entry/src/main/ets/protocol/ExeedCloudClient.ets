@@ -2,14 +2,18 @@ import { EappSigningParams, ExeedSigning } from './ExeedSigning';
 import {
   CloudSnapshot,
   CloudVehicleRecord,
+  EappRequestPayload,
   ExeedProtocolConfig,
   ProtocolEnvironment,
   ProtocolError,
   ProtocolErrorKind,
+  ProtocolHeaders,
   ProtocolRequest,
   ProtocolResponse,
   ProtocolTransport,
-  SdkSession
+  SdkSession,
+  TspRequestPayload,
+  VinPayload
 } from './ProtocolTypes';
 import { SystemProtocolEnvironment } from './SystemProtocolEnvironment';
 import { TokenTools } from './TokenTools';
@@ -100,7 +104,7 @@ export class ExeedCloudClient {
       throw new ProtocolError(ProtocolErrorKind.AUTH, 'missing_sdk_token', 'sdk_token is missing');
     }
 
-    const vinObject: Record<string, string> = { vin: vin };
+    const vinObject: VinPayload = { vin: vin };
     const dataJson: string = JSON.stringify(vinObject);
     const timestamp: string = this.environment.nowMillis().toString();
     const nonce: string = this.environment.randomHex(16);
@@ -114,14 +118,14 @@ export class ExeedCloudClient {
       nonce,
       timestamp
     );
-    const payload: Record<string, string> = {
+    const payload: TspRequestPayload = {
       appId: this.config.tspAppId,
       data: dataJson,
       requestId: requestId,
       version: this.config.tspVersion,
       sign: sign
     };
-    const headers: Record<string, string> = {
+    const headers: ProtocolHeaders = {
       'Content-Type': 'application/json; charset=UTF8',
       'timestamp': timestamp,
       'nonce': nonce,
@@ -172,7 +176,7 @@ export class ExeedCloudClient {
       transationid: transactionId
     };
     const sign: string = await ExeedSigning.eAppSign(signingParams, this.config.eappSecret);
-    const payload: Record<string, string> = {
+    const payload: EappRequestPayload = {
       randomstr: randomstr,
       apiCode: apiCode,
       appId: this.config.eappAppId,
@@ -181,7 +185,7 @@ export class ExeedCloudClient {
       body: bodyJson,
       timestamp: timestamp
     };
-    const headers: Record<string, string> = {
+    const headers: ProtocolHeaders = {
       'Content-Type': 'application/json; charset=utf-8',
       'Authorization': `Bearer ${token}`,
       'terminal-type': this.config.eappTerminalType,

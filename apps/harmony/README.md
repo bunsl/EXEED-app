@@ -11,7 +11,8 @@ ArkTS + ArkUI client for HarmonyOS NEXT / HarmonyOS 6.
 - v0.2 第二批：设置入口与“连接与凭据”弹层；token 写入 Asset Store Kit，支持清除与本机读取。
 - v0.2 第三批：`ExeedCloudClient` 与可注入 transport / environment 的只读协议客户端；当前通过 ArkTS 编译验证，尚未接入真实网络与 UI。
 - v0.2 第四批：`data/CloudMapper.ets` 将确认字段映射到可空规范模型；当前通过 ArkTS 编译验证。
-- v0.2 第五批：`HttpProtocolTransport`、`ExeedCloudVehicleProvider`、`ProtocolConfigLoader`；协议参数从被忽略的 rawfile 文件读取，示例见 `resources/rawfile/protocol_config.example.json`。UI 尚未切换到云端。
+- v0.2 第五批：`HttpProtocolTransport`、`ExeedCloudVehicleProvider`、`ProtocolConfigLoader`；协议参数从被忽略的 rawfile 文件读取，示例见 `resources/rawfile/protocol_config.example.json`。
+- v0.2 第六批：数据源切换、加载/错误/重试/回退演示与手动刷新；`module.json5` 声明 `ohos.permission.INTERNET`。
 
 ## 工具链
 
@@ -64,7 +65,7 @@ apps/harmony/
 ## 下一步
 
 1. 在 `data/` 增加只读 EXEED 云端客户端（请求构造、响应解析、`sdk_token` 刷新），UI 仅依赖 Provider 契约。
-2. 接入真实车况字段映射与日志脱敏；eApp token 已由 Asset Store Kit 保存。
+2. 接入 60 秒自动轮询、关闭自动刷新与日志脱敏；eApp token 已由 Asset Store Kit 保存。
 3. v0.2 增加主题令牌切换（深色 / 白天 / 自动配色），与另外两端同步。
 
 协议参数配置步骤见 [docs/configuration.md](../../docs/configuration.md)。

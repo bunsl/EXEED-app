@@ -20,7 +20,6 @@ export class HttpProtocolTransport implements ProtocolTransport {
       expectDataType: http.HttpDataType.STRING,
       usingCache: false,
       usingProxy: false,
-      maxRedirects: 0,
       connectTimeout: 15000,
       readTimeout: 30000,
       extraData: request.body

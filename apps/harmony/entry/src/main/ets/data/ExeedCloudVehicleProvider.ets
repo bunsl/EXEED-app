@@ -51,8 +51,10 @@ export class ExeedCloudVehicleProvider {
         this.session = null;
         activeSession = await this.ensureSession();
         snapshot = await this.client.fetchStatus(vin, activeSession.userId, activeSession.sdkToken);
-      } else {
+      } else if (error instanceof Error) {
         throw error;
+      } else {
+        throw new Error('TSP request failed');
       }
     }
     return CloudMapper.toStatus(snapshot, vehicleId, new Date().toISOString());

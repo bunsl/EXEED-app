@@ -4,12 +4,19 @@ import SwiftUI
 struct SessionSheet: View {
     let store: TokenStore
     @Binding var savedToken: String?
+    let mode: DataSourceMode
+    let protocolConfigured: Bool
+    let onSelectMode: (DataSourceMode) -> Void
 
     @Environment(\.dismiss) private var dismiss
     @State private var input = ""
     @State private var revealToken = false
     @State private var message: String?
     @State private var isError = false
+
+    private var cloudAvailable: Bool {
+        savedToken != nil && protocolConfigured
+    }
 
     private var savedStatusText: String {
         guard let token = savedToken else {
@@ -51,7 +58,7 @@ struct SessionSheet: View {
                 .accessibilityLabel("关闭")
             }
 
-            Text("token 只保存在本机系统 Keychain 中，用于后续接入 EXEED 云端只读接口。当前首页仍是演示数据，不会因为保存 token 而发起网络请求。")
+            Text("eApp token 只保存在本机系统 Keychain 中。保存后可在下方选择演示数据或云端只读；云端模式只读取车况，不启用写操作。")
                 .font(.system(size: 12))
                 .foregroundStyle(Theme.textMuted)
                 .fixedSize(horizontal: false, vertical: true)
@@ -59,6 +66,7 @@ struct SessionSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 12) {
                     statusCard
+                    dataSourceCard
                     tokenField
 
                     if let message {
@@ -98,7 +106,7 @@ struct SessionSheet: View {
                         .buttonStyle(.plain)
                     }
 
-                    Text("只读阶段不会展示或记录完整 token。明文仅用于本地校验与后续换取 sdk_token；网络请求尚未启用。")
+                    Text("只读阶段不会展示或记录完整 token。明文仅用于本地校验与换取 sdk_token；未配置协议参数时不会发起云端请求。")
                         .font(.system(size: 10.5))
                         .foregroundStyle(Theme.textFaint)
                         .fixedSize(horizontal: false, vertical: true)
@@ -155,6 +163,85 @@ struct SessionSheet: View {
             RoundedRectangle(cornerRadius: 16, style: .continuous)
                 .stroke(Theme.line, lineWidth: 1)
         )
+    }
+
+    private var dataSourceCard: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            HStack {
+                Text("数据源")
+                    .font(.system(size: 12.5, weight: .semibold))
+                    .foregroundStyle(Theme.textPrimary)
+                Spacer(minLength: 0)
+                Text(protocolConfigured ? "协议参数已配置" : "协议参数未配置")
+                    .font(.system(size: 10.5))
+                    .foregroundStyle(protocolConfigured ? Theme.accent : Theme.warn)
+            }
+
+            HStack(spacing: 8) {
+                dataSourceButton(title: "演示数据", selected: mode == .demo, enabled: true) {
+                    onSelectMode(.demo)
+                    message = "已切换到演示数据"
+                    isError = false
+                }
+                dataSourceButton(title: "云端只读", selected: mode == .cloud, enabled: cloudAvailable) {
+                    guard cloudAvailable else { return }
+                    onSelectMode(.cloud)
+                    message = "正在切换到云端只读数据"
+                    isError = false
+                }
+            }
+
+            Text(dataSourceHint)
+                .font(.system(size: 10.5))
+                .foregroundStyle(Theme.textMuted)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(13)
+        .background(Theme.surface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .stroke(Theme.line, lineWidth: 1)
+        )
+    }
+
+    private var dataSourceHint: String {
+        if !protocolConfigured {
+            return "云端只读需要 app 级协议参数；当前构建未配置。"
+        }
+        if savedToken == nil {
+            return "保存有效 eApp token 后即可切换到云端只读。"
+        }
+        return "云端只读只读取车况；写操作保持关闭。"
+    }
+
+    private func dataSourceButton(
+        title: String,
+        selected: Bool,
+        enabled: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.system(size: 11.5, weight: selected ? .semibold : .medium))
+                .foregroundStyle(
+                    !enabled ? Theme.textFaint : (selected ? Theme.accent : Theme.textPrimary)
+                )
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 10)
+                .background(
+                    selected ? Theme.accentSoft : Theme.surface,
+                    in: RoundedRectangle(cornerRadius: 12, style: .continuous)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .stroke(
+                            selected ? Theme.accent.opacity(0.55) : Theme.lineStrong,
+                            lineWidth: 1
+                        )
+                )
+        }
+        .buttonStyle(.plain)
+        .disabled(!enabled)
     }
 
     private var tokenField: some View {

@@ -123,12 +123,17 @@ extension AppTab {
 }
 
 struct RootView: View {
-    private let vehicle: VehicleSummary
-    private let status: VehicleStatus
+    private let demoContent: VehicleContent
+    private let protocolConfig: ExeedProtocolConfig?
     private let tokenStore = KeychainTokenStore()
     @State private var selectedTab: AppTab = .home
     @State private var savedToken: String?
     @State private var showSessionSheet = false
+    @State private var mode: DataSourceMode
+    @State private var cloudContent: VehicleContent?
+    @State private var cloudLoading = false
+    @State private var cloudError: String?
+    @State private var loadRevision = 0
 
     init() {
         let provider = MockVehicleProvider()
@@ -136,42 +141,153 @@ struct RootView: View {
               let status = try? provider.getStatus(vehicleId: vehicle.id) else {
             fatalError("Mock vehicle data is not configured.")
         }
-        self.vehicle = vehicle
-        self.status = status
+        demoContent = VehicleContent(vehicle: vehicle, status: status)
+
+        let config = ExeedProtocolConfigLoader.fromBundle()
+        protocolConfig = config
+        let token = try? KeychainTokenStore().loadToken()
+        _savedToken = State(initialValue: token)
+
+        let stored = DataSourceMode(
+            rawValue: UserDefaults.standard.string(forKey: DataSourceMode.defaultsKey) ?? ""
+        ) ?? .demo
+        let initialMode: DataSourceMode = (stored == .cloud && config != nil && token != nil)
+            ? .cloud
+            : .demo
+        _mode = State(initialValue: initialMode)
+    }
+
+    private var protocolConfigured: Bool {
+        protocolConfig != nil
+    }
+
+    private var activeContent: VehicleContent? {
+        mode == .demo ? demoContent : cloudContent
     }
 
     var body: some View {
         ZStack {
             Theme.background.ignoresSafeArea()
 
-            VStack(spacing: 0) {
-                TopBarView(
-                    vehicle: vehicle,
-                    status: status,
-                    onOpenSettings: { showSessionSheet = true }
-                )
+            if let content = activeContent {
+                VStack(spacing: 0) {
+                    TopBarView(
+                        vehicle: content.vehicle,
+                        status: content.status,
+                        onOpenSettings: { showSessionSheet = true },
+                        onRefresh: mode == .cloud ? { loadRevision += 1 } : nil
+                    )
 
-                Group {
-                    if let feature = selectedTab.feature {
-                        FeatureView(tab: selectedTab, feature: feature)
-                    } else {
-                        HomeView(
-                            status: status,
-                            onOpenControl: { selectedTab = .control }
-                        )
+                    Group {
+                        if let feature = selectedTab.feature {
+                            FeatureView(tab: selectedTab, feature: feature)
+                        } else {
+                            HomeView(
+                                status: content.status,
+                                onOpenControl: { selectedTab = .control }
+                            )
+                        }
                     }
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-                BottomBarView(selectedTab: $selectedTab)
+                    BottomBarView(selectedTab: $selectedTab)
+                }
+            } else {
+                CloudStateView(
+                    isLoading: cloudLoading || cloudError == nil,
+                    message: cloudError,
+                    onRetry: { loadRevision += 1 },
+                    onOpenSettings: { showSessionSheet = true },
+                    onUseDemo: { selectMode(.demo) }
+                )
             }
         }
-        .onAppear {
-            savedToken = try? tokenStore.loadToken()
+        .task(id: loadRevision) { await loadData() }
+        .onChange(of: mode) { _, _ in loadRevision += 1 }
+        .onChange(of: savedToken) { _, newValue in
+            if newValue == nil && mode == .cloud {
+                selectMode(.demo)
+            }
+            loadRevision += 1
         }
         .sheet(isPresented: $showSessionSheet) {
-            SessionSheet(store: tokenStore, savedToken: $savedToken)
+            SessionSheet(
+                store: tokenStore,
+                savedToken: $savedToken,
+                mode: mode,
+                protocolConfigured: protocolConfigured,
+                onSelectMode: { selectMode($0) }
+            )
         }
         .preferredColorScheme(.dark)
+    }
+
+    @MainActor
+    private func loadData() async {
+        guard mode == .cloud else {
+            cloudContent = nil
+            cloudLoading = false
+            cloudError = nil
+            return
+        }
+        guard let token = savedToken, let config = protocolConfig else {
+            selectMode(.demo)
+            cloudContent = nil
+            cloudLoading = false
+            cloudError = nil
+            return
+        }
+
+        cloudLoading = true
+        cloudError = nil
+        cloudContent = nil
+        do {
+            let client = ExeedCloudClient(
+                config: config,
+                transport: URLSessionProtocolTransport()
+            )
+            let provider = ExeedCloudVehicleProvider(eappToken: token, client: client)
+            let vehicles = try await provider.listVehicles()
+            guard let vehicle = vehicles.first else {
+                throw VehicleProviderError.vehicleNotFound
+            }
+            let status = try await provider.getStatus(vehicleId: vehicle.id)
+            cloudContent = VehicleContent(vehicle: vehicle, status: status)
+        } catch is CancellationError {
+            return
+        } catch let error as URLError where error.code == .cancelled {
+            return
+        } catch {
+            cloudError = cloudErrorMessage(error)
+        }
+        cloudLoading = false
+    }
+
+    private func selectMode(_ newMode: DataSourceMode) {
+        if newMode == .cloud {
+            guard savedToken != nil && protocolConfig != nil else { return }
+        }
+        mode = newMode
+        UserDefaults.standard.set(newMode.rawValue, forKey: DataSourceMode.defaultsKey)
+    }
+
+    private func cloudErrorMessage(_ error: Error) -> String {
+        if let error = error as? ProtocolError {
+            switch error.kind {
+            case .auth:
+                return "eApp token 已失效，请在凭据设置中重新导入。"
+            case .configuration:
+                return "协议参数未配置。"
+            default:
+                return "云端服务返回异常，请稍后重试。"
+            }
+        }
+        if error is URLError {
+            return "网络连接失败，请检查网络后重试。"
+        }
+        if let error = error as? VehicleProviderError, error == .vehicleNotFound {
+            return "账号下没有可用车辆。"
+        }
+        return "读取云端车况失败，请稍后重试。"
     }
 }

@@ -1,0 +1,21 @@
+import { common } from '@kit.AbilityKit';
+import { preferences } from '@kit.ArkData';
+import { DataSourceMode } from './DataSourceMode';
+
+export class DataSourcePreferences {
+  private readonly store: preferences.Preferences;
+
+  constructor(context: common.UIAbilityContext) {
+    this.store = preferences.getPreferencesSync(context, { name: 'exeed_data_source' });
+  }
+
+  getMode(): DataSourceMode {
+    const value: string = this.store.getSync('mode', 'demo') as string;
+    return value === 'cloud' ? DataSourceMode.CLOUD : DataSourceMode.DEMO;
+  }
+
+  setMode(mode: DataSourceMode): void {
+    this.store.putSync('mode', mode === DataSourceMode.CLOUD ? 'cloud' : 'demo');
+    this.store.flushSync();
+  }
+}

@@ -5,11 +5,13 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -23,14 +25,17 @@ import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.DirectionsCar
 import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.VpnKey
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -46,15 +51,26 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.exeed.data.DataSourceMode
+import com.example.exeed.data.DataSourcePreferences
+import com.example.exeed.data.ExeedCloudVehicleProvider
 import com.example.exeed.data.MockVehicleProvider
 import com.example.exeed.model.VehicleStatus
 import com.example.exeed.model.VehicleSummary
+import com.example.exeed.protocol.ExeedCloudClient
+import com.example.exeed.protocol.ProtocolConfigs
+import com.example.exeed.protocol.ProtocolErrorKind
+import com.example.exeed.protocol.ProtocolException
+import com.example.exeed.protocol.UrlConnectionProtocolTransport
 import com.example.exeed.security.AndroidTokenStore
 import com.example.exeed.ui.theme.ExeedColors
 import com.example.exeed.util.relativeTime
+import java.io.IOException
+import kotlinx.coroutines.CancellationException
 
 data class NavTab(
     val label: String,
@@ -143,55 +159,119 @@ private val featureTabs = listOf(
 
 @Composable
 fun ExeedApp() {
-    val provider = remember { MockVehicleProvider() }
-    val vehicle = remember { provider.listVehicles().first() }
-    val status = remember { provider.getStatus(vehicle.id) }
-    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     val context = LocalContext.current
     val tokenStore = remember { AndroidTokenStore(context) }
+    val dataSourcePreferences = remember { DataSourcePreferences(context) }
+    val protocolConfig = remember { ProtocolConfigs.fromBuildConfig() }
+    val protocolConfigured = remember { ProtocolConfigs.isConfigured(protocolConfig) }
     var savedToken by remember { mutableStateOf(tokenStore.loadToken()) }
+    var mode by remember {
+        mutableStateOf(
+            if (dataSourcePreferences.mode == DataSourceMode.CLOUD &&
+                savedToken != null &&
+                protocolConfigured
+            ) {
+                DataSourceMode.CLOUD
+            } else {
+                DataSourceMode.DEMO
+            },
+        )
+    }
+    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var showSessionSheet by rememberSaveable { mutableStateOf(false) }
+    var cloudContent by remember { mutableStateOf<Pair<VehicleSummary, VehicleStatus>?>(null) }
+    var cloudLoading by remember { mutableStateOf(false) }
+    var cloudError by remember { mutableStateOf<String?>(null) }
+    var refreshNonce by remember { mutableIntStateOf(0) }
+    val demoContent = remember {
+        val provider = MockVehicleProvider()
+        val vehicle = provider.listVehicles().first()
+        vehicle to provider.getStatus(vehicle.id)
+    }
+
+    LaunchedEffect(mode, savedToken, protocolConfigured, refreshNonce) {
+        if (mode != DataSourceMode.CLOUD) {
+            cloudContent = null
+            cloudLoading = false
+            cloudError = null
+            return@LaunchedEffect
+        }
+
+        val token = savedToken
+        if (token == null || !protocolConfigured) {
+            mode = DataSourceMode.DEMO
+            dataSourcePreferences.mode = DataSourceMode.DEMO
+            cloudContent = null
+            cloudLoading = false
+            cloudError = null
+            return@LaunchedEffect
+        }
+
+        cloudLoading = true
+        cloudError = null
+        cloudContent = null
+        try {
+            val provider = ExeedCloudVehicleProvider(
+                eappToken = token,
+                client = ExeedCloudClient(protocolConfig, UrlConnectionProtocolTransport()),
+            )
+            val vehicles = provider.listVehicles()
+            val first = vehicles.firstOrNull() ?: throw IllegalArgumentException("No vehicles")
+            cloudContent = first to provider.getStatus(first.id)
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            cloudError = cloudErrorMessage(error)
+        } finally {
+            cloudLoading = false
+        }
+    }
+
+    val activeContent = if (mode == DataSourceMode.DEMO) demoContent else cloudContent
 
     Box(Modifier.fillMaxSize()) {
-        Scaffold(
-            containerColor = ExeedColors.Background,
-            contentWindowInsets = WindowInsets(0, 0, 0, 0),
-            topBar = {
-                ExeedTopBar(
-                    vehicle = vehicle,
-                    status = status,
-                    onOpenSettings = { showSessionSheet = true },
-                )
-            },
-            bottomBar = {
-                ExeedBottomBar(
-                    selectedTab = selectedTab,
-                    onSelect = { selectedTab = it },
-                )
-            },
-        ) { innerPadding ->
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding),
-            ) {
-                if (selectedTab == 0) {
-                    HomeScreen(
-                        status = status,
-                        onOpenControl = { selectedTab = 1 },
-                    )
+        if (activeContent != null) {
+            ExeedMainScaffold(
+                vehicle = activeContent.first,
+                status = activeContent.second,
+                selectedTab = selectedTab,
+                onSelectTab = { selectedTab = it },
+                onOpenSettings = { showSessionSheet = true },
+                onRefresh = if (mode == DataSourceMode.CLOUD) {
+                    { refreshNonce++ }
                 } else {
-                    FeatureScreen(
-                        tab = navTabs[selectedTab],
-                        feature = featureTabs[selectedTab - 1],
-                    )
-                }
-            }
+                    null
+                },
+            )
+        } else {
+            CloudStateScreen(
+                loading = cloudLoading,
+                message = cloudError,
+                onRetry = { refreshNonce++ },
+                onOpenSettings = { showSessionSheet = true },
+                onUseDemo = {
+                    mode = DataSourceMode.DEMO
+                    dataSourcePreferences.mode = DataSourceMode.DEMO
+                },
+            )
         }
 
         if (showSessionSheet) {
             SessionSheet(
                 savedToken = savedToken,
+                mode = mode,
+                protocolConfigured = protocolConfigured,
+                onSelectMode = { nextMode ->
+                    if (nextMode == DataSourceMode.CLOUD) {
+                        if (savedToken != null && protocolConfigured) {
+                            mode = DataSourceMode.CLOUD
+                            dataSourcePreferences.mode = DataSourceMode.CLOUD
+                        }
+                    } else {
+                        mode = DataSourceMode.DEMO
+                        dataSourcePreferences.mode = DataSourceMode.DEMO
+                    }
+                },
                 onSave = { token ->
                     tokenStore.saveToken(token)
                     savedToken = token
@@ -199,6 +279,10 @@ fun ExeedApp() {
                 onClear = {
                     tokenStore.clearToken()
                     savedToken = null
+                    if (mode == DataSourceMode.CLOUD) {
+                        mode = DataSourceMode.DEMO
+                        dataSourcePreferences.mode = DataSourceMode.DEMO
+                    }
                 },
                 onDismiss = { showSessionSheet = false },
             )
@@ -207,10 +291,155 @@ fun ExeedApp() {
 }
 
 @Composable
+private fun ExeedMainScaffold(
+    vehicle: VehicleSummary,
+    status: VehicleStatus,
+    selectedTab: Int,
+    onSelectTab: (Int) -> Unit,
+    onOpenSettings: () -> Unit,
+    onRefresh: (() -> Unit)?,
+) {
+    Scaffold(
+        containerColor = ExeedColors.Background,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        topBar = {
+            ExeedTopBar(
+                vehicle = vehicle,
+                status = status,
+                onOpenSettings = onOpenSettings,
+                onRefresh = onRefresh,
+            )
+        },
+        bottomBar = {
+            ExeedBottomBar(
+                selectedTab = selectedTab,
+                onSelect = onSelectTab,
+            )
+        },
+    ) { innerPadding ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding),
+        ) {
+            if (selectedTab == 0) {
+                HomeScreen(
+                    status = status,
+                    onOpenControl = { onSelectTab(1) },
+                )
+            } else {
+                FeatureScreen(
+                    tab = navTabs[selectedTab],
+                    feature = featureTabs[selectedTab - 1],
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun CloudStateScreen(
+    loading: Boolean,
+    message: String?,
+    onRetry: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onUseDemo: () -> Unit,
+) {
+    val isLoading = loading || message == null
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(ExeedColors.Background)
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .padding(horizontal = 28.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        BrandMark()
+        Spacer(Modifier.height(18.dp))
+        Text(
+            text = if (isLoading) "正在读取云端车况" else "云端只读数据未加载",
+            color = ExeedColors.TextPrimary,
+            fontSize = 20.sp,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = if (isLoading) "正在获取车辆列表与最新状态…" else (message ?: "请稍后重试"),
+            color = ExeedColors.TextMuted,
+            fontSize = 12.5.sp,
+            lineHeight = 19.sp,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(22.dp))
+        if (isLoading) {
+            CircularProgressIndicator(
+                color = ExeedColors.Accent,
+                strokeWidth = 2.dp,
+                modifier = Modifier.size(28.dp),
+            )
+        } else {
+            StateActionButton(text = "重试", primary = true, onClick = onRetry)
+            Spacer(Modifier.height(10.dp))
+            StateActionButton(text = "打开凭据设置", primary = false, onClick = onOpenSettings)
+            Spacer(Modifier.height(10.dp))
+            StateActionButton(text = "使用演示数据", primary = false, onClick = onUseDemo)
+        }
+    }
+}
+
+@Composable
+private fun StateActionButton(
+    text: String,
+    primary: Boolean,
+    onClick: () -> Unit,
+) {
+    val shape = RoundedCornerShape(14.dp)
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(if (primary) ExeedColors.Accent else ExeedColors.Surface)
+            .border(
+                width = 1.dp,
+                color = if (primary) Color.Transparent else ExeedColors.LineStrong,
+                shape = shape,
+            )
+            .clickable(onClick = onClick)
+            .padding(vertical = 13.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = text,
+            color = if (primary) ExeedColors.OnAccent else ExeedColors.TextPrimary,
+            fontSize = 12.5.sp,
+            fontWeight = FontWeight.SemiBold,
+        )
+    }
+}
+
+private fun cloudErrorMessage(error: Throwable): String {
+    return when (error) {
+        is ProtocolException -> when (error.kind) {
+            ProtocolErrorKind.AUTH -> "eApp token 已失效，请在凭据设置中重新导入。"
+            ProtocolErrorKind.CONFIGURATION -> "协议参数未配置。"
+            else -> "云端服务返回异常，请稍后重试。"
+        }
+
+        is IOException -> "网络连接失败，请检查网络后重试。"
+        is IllegalArgumentException -> "账号下没有可用车辆。"
+        else -> "读取云端车况失败，请稍后重试。"
+    }
+}
+
+@Composable
 private fun ExeedTopBar(
     vehicle: VehicleSummary,
     status: VehicleStatus,
     onOpenSettings: () -> Unit,
+    onRefresh: (() -> Unit)? = null,
 ) {
     Column(
         modifier = Modifier
@@ -271,6 +500,25 @@ private fun ExeedTopBar(
                 }
             }
             Spacer(Modifier.width(8.dp))
+            if (onRefresh != null) {
+                Box(
+                    modifier = Modifier
+                        .size(38.dp)
+                        .clip(RoundedCornerShape(13.dp))
+                        .background(ExeedColors.Surface)
+                        .border(1.dp, ExeedColors.Line, RoundedCornerShape(13.dp))
+                        .clickable(onClick = onRefresh),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Refresh,
+                        contentDescription = "刷新云端车况",
+                        tint = ExeedColors.TextMuted,
+                        modifier = Modifier.size(19.dp),
+                    )
+                }
+                Spacer(Modifier.width(8.dp))
+            }
             Box(
                 modifier = Modifier
                     .size(38.dp)

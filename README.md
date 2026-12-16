@@ -2,7 +2,7 @@
 
 面向 EXEED 车主的 **Apple / Android / HarmonyOS 原生三端**。本项目不做网页版、PWA、WebView 外壳或后端服务：三端各自使用原生语言、原生界面和系统安全存储，共享一份语言无关的协议契约与合成测试数据。
 
-当前处于 **v0.2 开发中**：v0.1 的三端原生骨架、深色首页、六个一级导航、演示数据链路和模块预览页已完成；v0.2 已加入三端协议核心、本机凭据导入与系统安全存储。真实云端只读网络客户端和车控写操作尚未启用。
+当前处于 **v0.2 开发中**：v0.1 的三端原生骨架、深色首页、六个一级导航、演示数据链路和模块预览页已完成；v0.2 已加入三端协议核心、本机凭据导入与系统安全存储、原生网络 Provider 和只读数据源切换。默认展示演示数据；配置协议参数并导入 eApp token 后可切换到云端只读模式，车控写操作保持关闭。
 
 > 非官方项目，与奇瑞、星途、雄狮无隶属关系。仅用于本人车辆或已获授权的账号。
 
@@ -40,18 +40,18 @@
 | 平台 | 技术栈 | v0.1 内容 | 本地验证 |
 | --- | --- | --- | --- |
 | Apple | Swift 5 语言模式、SwiftUI、iOS 17+、XcodeGen | SwiftUI 应用外壳 + `ExeedCore` framework + XCTest；同一套首页和功能预览页 | 工程配置与源码已创建；当前环境为 Windows，未执行 Xcode 构建 |
-| Android | Kotlin 2.0.21、Jetpack Compose（BOM 2024.12.01）、AGP 8.7.2、minSdk 26、compileSdk / targetSdk 35 | 单 Activity、六个底部 Tab、Compose 首页、功能预览页、Provider 与单元测试 | `assembleDebug` 与 `testDebugUnitTest` 通过；Android 模拟器安装、启动、切换 Tab 与截图验证 |
+| Android | Kotlin 2.0.21、Jetpack Compose（BOM 2024.12.01）、AGP 8.7.2、minSdk 26、compileSdk / targetSdk 35 | 单 Activity、六个底部 Tab、Compose 首页、功能预览页、Provider 与单元测试 | `assembleDebug` 与 `testDebugUnitTest` 通过；模拟器验证首页、Tab、凭据存储、数据源切换与云端错误态 |
 | HarmonyOS | ArkTS、ArkUI、HarmonyOS 6.0.1（API 21）、DevEco Studio 6.0.1、Hvigor 6.21.1 | 单 Ability、ArkUI 首页、六个底部 Tab、`SymbolGlyph` 系统图标、Provider 与功能预览页 | `assembleHap` debug 构建通过，生成未签名 HAP；未执行真机 / 模拟器运行 |
 
 三端共同点：
 
 - 首页展示相同的合成数据：星途 ET5、综合续航 1,180 km、SOC 68%、已上锁 / 车窗全关 / 后备箱已关等。
 - 六个一级导航：首页、控车、充电、报告、钥匙、安防；后五个页面显示里程碑与计划能力，不存在可点击的假车控。
-- 仍无网络权限 / 无真实云端请求；仓库不包含真实账号、VIN、位置或 token，用户导入的 token 只保存在系统安全存储。
+- Android 与 HarmonyOS 已声明网络权限；只有在用户配置协议参数、导入 token 并选择“云端只读”后才会发起请求，默认仍为演示数据。仓库不包含真实账号、VIN、位置、token 或协议参数，用户导入的 token 只保存在系统安全存储。
 - 包标识暂用 `com.example.exeed`；正式签名与发布前需要替换。
 - 仅实现深色主题；白天与“电量 × 时段”自动配色在 v0.2 补齐到三端。
 
-**v0.2 进行中：** 三端已加入协议核心（eApp / TSP 签名、token 规范化与 JWT `exp` 读取）、只读请求/响应客户端（车辆列表、`sdk_token` 换取、车况请求）、本机凭据导入、字段映射，以及原生 HTTP transport 与只读云端 Provider。协议参数通过构建环境注入，见 [configuration.md](docs/configuration.md)。Android 单元测试（协议、凭据、映射、Provider、transport）通过，模拟器验证了凭据持久化；HarmonyOS 编译与 HAP 构建通过；Apple 测试已添加、待在 macOS 上运行。UI 数据源切换、网络权限启用与三套主题尚未接入。
+**v0.2 进行中：** 三端已加入协议核心（eApp / TSP 签名、token 规范化与 JWT `exp` 读取）、只读请求/响应客户端（车辆列表、`sdk_token` 换取、车况请求）、本机凭据导入、字段映射、原生 HTTP transport 与只读云端 Provider，以及“演示数据 / 云端只读”数据源切换、加载/错误状态和手动刷新。协议参数通过构建环境注入，见 [configuration.md](docs/configuration.md)。Android 单元测试（协议、凭据、映射、Provider、transport）通过，模拟器验证了数据源切换、云端错误态与回退演示数据；HarmonyOS 编译与 HAP 构建通过；Apple 测试已添加、待在 macOS 上运行。自动轮询与三套主题尚未接入。
 
 ## 架构
 

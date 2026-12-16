@@ -139,7 +139,7 @@ export interface VehicleProvider {
 | 包标识占位 | `com.example.exeed` | `com.example.exeed` | `com.example.exeed` |
 | 图标 / 资源 | Asset Catalog | `mipmap-*` + `drawable-nodpi` | `resources/base/media` |
 | 单元测试 | XCTest（`ExeedCoreTests`） | JUnit 4（`app/src/test`） | 尚未添加 Hypium 测试 |
-| 真实网络权限 | 未申请 | Manifest 未声明 `INTERNET` | `module.json5` 未声明网络权限 |
+| 真实网络权限 | 系统默认（生产网关使用 HTTPS） | Manifest 已声明 `INTERNET` | `module.json5` 已声明 `ohos.permission.INTERNET` |
 
 `.xcodeproj` 不入库；它由 `xcodegen generate` 在 macOS 上生成。Android 的 Gradle wrapper、HarmonyOS 的 `oh-package-lock.json5` 等可复现构建所需的文件随源码保留（由 `.gitignore` 控制）。
 
@@ -147,7 +147,7 @@ export interface VehicleProvider {
 
 三端各自实现同一套只读流程，语义保持一致：
 
-> 当前进展：三端已实现 eApp / TSP 签名、token 规范化、本机凭据导入与系统安全存储、带可注入 transport 的只读客户端、确认字段的规范映射，以及原生 HTTP transport 与只读云端 Provider。请求构造与响应解析由共享向量和合成响应包约束；映射规则见 [field-mapping.md](../protocol/field-mapping.md)。UI 数据源切换、网络权限启用与三套主题仍属于后续批次。
+> 当前进展：三端已实现 eApp / TSP 签名、token 规范化、本机凭据导入与系统安全存储、只读客户端、确认字段的规范映射、原生 HTTP transport 与只读云端 Provider，并在 UI 中接入“演示数据 / 云端只读”切换、加载/错误状态与手动刷新。协议参数和 token 齐全时才会发起云端请求。自动轮询、后台刷新与三套主题仍属于后续批次。
 
 1. **导入 eApp token。** 在 App 的受保护设置流程中粘贴 eApp token；客户端校验格式后保存。参考实现尚无闭环的星途短信登录入口，所以 v0.2 不假设可以自动登录。
 2. **获取车辆。** 按 eApp 签名规则调用车辆列表接口；在本地维护 `vehicleId ↔ VIN` 映射，对外只展示脱敏信息。
@@ -164,7 +164,7 @@ export interface VehicleProvider {
 | Android | Android Keystore AES-256-GCM 密钥加密 token，密文与 IV 写入应用私有 SharedPreferences | 已实现 `AndroidTokenStore`；明文不落盘；`allowBackup=false` 已设置 |
 | HarmonyOS | Asset Store Kit（`@kit.AssetStoreKit`），`DEVICE_FIRST_UNLOCKED` | 已实现 `AssetTokenStore`；不写明文 preferences；日志与错误上报脱敏 |
 
-三端均已交付“凭据与连接”入口：从顶部设置按钮打开，可粘贴 eApp token、校验 JWT 与过期时间、保存到系统安全存储并清除。当前应用还停在演示数据模式，UI 尚未调用云端 Provider，也未申请网络权限。Android 模拟器已验证导入、密文落盘、重启后读取与清除；HarmonyOS 通过编译与 HAP 构建；Apple 待 macOS 运行验证。
+三端均已交付“凭据与连接”入口：从顶部设置按钮打开，可粘贴 eApp token、校验 JWT 与过期时间、保存到系统安全存储并清除；同一弹层还提供“演示数据 / 云端只读”数据源选择。云端选项在缺少协议参数或 token 时禁用。选择云端后会显示加载态，并在网络、认证或响应异常时显示错误态与“重试 / 打开凭据设置 / 使用演示数据”操作；成功时展示真实映射结果并提供手动刷新。Android 模拟器已验证凭据持久化、数据源切换、协议参数缺失态、云端网络错误态与回退演示数据；HarmonyOS 通过编译与 HAP 构建；Apple 待 macOS 运行验证。
 
 ### 4.2 App 级协议参数
 
@@ -237,8 +237,8 @@ export interface VehicleProvider {
 | Apple 构建 | 当前环境没有 Xcode；只能提供工程配置、Swift 源码与 XCTest，需在 macOS 上首次构建验证 |
 | 协议签名与 token 工具 | 三端已实现并共享合成向量；Android JUnit 通过、HarmonyOS 编译通过、Apple XCTest 待 macOS 运行 |
 | 本机凭据导入与存储 | 三端已实现；Android 模拟器验证导入、Keystore 密文落盘、重启读取、清除；HarmonyOS 编译通过；Apple 待 macOS 运行 |
-| 真实云端接入 | v0.2；当前无网络权限、无真实请求 |
-| token 过期 / 无效 | 导入阶段拒绝非 JWT / 无 `exp` / 已过期 token；网络阶段的刷新与重新导入流程待接入 |
+| 真实云端接入 | v0.2 代码与 UI 已接入，需配置协议参数并导入 token；尚未在真实账号上联调 |
+| token 过期 / 无效 | 导入阶段拒绝非 JWT / 无 `exp` / 已过期 token；TSP 认证失败时自动换取一次 `sdk_token` 并重试，仍失败则提示重新导入；eApp token 失效不自动循环 |
 | 数据陈旧或车辆离线 | v0.2 设计：显示上报时间与离线状态，不伪造实时刷新 |
 | 写操作结果不确定 | v0.3 设计：保留原请求与票据，只查询原请求，不自动重发 |
 

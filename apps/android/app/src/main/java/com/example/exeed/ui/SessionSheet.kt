@@ -46,6 +46,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.exeed.data.DataSourceMode
 import com.example.exeed.protocol.TokenTools
 import com.example.exeed.ui.theme.ExeedColors
 import com.example.exeed.util.formatEpochSeconds
@@ -54,6 +55,9 @@ import java.time.Instant
 @Composable
 fun SessionSheet(
     savedToken: String?,
+    mode: DataSourceMode,
+    protocolConfigured: Boolean,
+    onSelectMode: (DataSourceMode) -> Unit,
     onSave: (String) -> Unit,
     onClear: () -> Unit,
     onDismiss: () -> Unit,
@@ -67,6 +71,7 @@ fun SessionSheet(
     val savedExpiry = savedToken
         ?.let { TokenTools.jwtExpiryEpochSeconds(it) }
         ?.let { formatEpochSeconds(it) }
+    val cloudAvailable = savedToken != null && protocolConfigured
 
     Box(
         modifier = Modifier
@@ -133,7 +138,7 @@ fun SessionSheet(
             }
             Spacer(Modifier.size(10.dp))
             Text(
-                text = "token 只保存在本机系统安全存储中，用于后续接入 EXEED 云端只读接口。当前首页仍是演示数据，不会因为保存 token 而发起网络请求。",
+                text = "eApp token 只保存在本机系统安全存储中。保存后可在下方选择演示数据或云端只读；云端模式只读取车况，不启用写操作。",
                 color = ExeedColors.TextMuted,
                 fontSize = 12.sp,
                 lineHeight = 19.sp,
@@ -206,6 +211,63 @@ fun SessionSheet(
                                 .padding(horizontal = 6.dp, vertical = 6.dp),
                         )
                     }
+                }
+
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(ExeedColors.Surface)
+                        .border(1.dp, ExeedColors.Line, RoundedCornerShape(16.dp))
+                        .padding(13.dp),
+                    verticalArrangement = Arrangement.spacedBy(9.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = "数据源",
+                            color = ExeedColors.TextPrimary,
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            text = if (protocolConfigured) "协议参数已配置" else "协议参数未配置",
+                            color = if (protocolConfigured) ExeedColors.Accent else ExeedColors.Warn,
+                            fontSize = 10.5.sp,
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        DataSourceOption(
+                            label = "演示数据",
+                            selected = mode == DataSourceMode.DEMO,
+                            enabled = true,
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            onSelectMode(DataSourceMode.DEMO)
+                            message = "已切换到演示数据"
+                            isError = false
+                        }
+                        DataSourceOption(
+                            label = "云端只读",
+                            selected = mode == DataSourceMode.CLOUD,
+                            enabled = cloudAvailable,
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            onSelectMode(DataSourceMode.CLOUD)
+                            message = "正在切换到云端只读数据"
+                            isError = false
+                        }
+                    }
+                    Text(
+                        text = when {
+                            !protocolConfigured -> "云端只读需要 app 级协议参数；当前构建未配置。"
+                            savedToken == null -> "保存有效 eApp token 后即可切换到云端只读。"
+                            else -> "云端只读只读取车况；写操作保持关闭。"
+                        },
+                        color = ExeedColors.TextMuted,
+                        fontSize = 10.5.sp,
+                        lineHeight = 15.sp,
+                    )
                 }
 
                 OutlinedTextField(
@@ -313,7 +375,7 @@ fun SessionSheet(
                 }
 
                 Text(
-                    text = "只读阶段不会展示或记录完整 token。明文仅用于本地校验与后续换取 sdk_token；网络请求尚未启用。",
+                    text = "只读阶段不会展示或记录完整 token。明文仅用于本地校验与换取 sdk_token；未配置协议参数时不会发起云端请求。",
                     color = ExeedColors.TextFaint,
                     fontSize = 10.5.sp,
                     lineHeight = 16.sp,
@@ -321,6 +383,41 @@ fun SessionSheet(
             }
             Spacer(Modifier.size(4.dp))
         }
+    }
+}
+
+@Composable
+private fun DataSourceOption(
+    label: String,
+    selected: Boolean,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    val shape = RoundedCornerShape(12.dp)
+    Box(
+        modifier = modifier
+            .clip(shape)
+            .background(if (selected) ExeedColors.AccentSoft else ExeedColors.Surface)
+            .border(
+                width = 1.dp,
+                color = if (selected) ExeedColors.Accent.copy(alpha = 0.55f) else ExeedColors.LineStrong,
+                shape = shape,
+            )
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(vertical = 10.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            color = when {
+                !enabled -> ExeedColors.TextFaint
+                selected -> ExeedColors.Accent
+                else -> ExeedColors.TextPrimary
+            },
+            fontSize = 11.5.sp,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+        )
     }
 }
 

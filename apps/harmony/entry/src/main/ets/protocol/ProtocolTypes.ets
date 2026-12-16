@@ -19,11 +19,46 @@ export class ExeedProtocolConfig {
   }
 }
 
+export interface ProtocolHeaders {
+  'Content-Type'?: string;
+  Authorization?: string;
+  'terminal-type'?: string;
+  enterpriseIdentity?: string;
+  source?: string;
+  'app-version'?: string;
+  timestamp?: string;
+  nonce?: string;
+  userId?: string;
+  access_token?: string;
+}
+
 export interface ProtocolRequest {
   method: string;
   url: string;
-  headers: Record<string, string>;
+  headers: ProtocolHeaders;
   body: string;
+}
+
+export interface VinPayload {
+  vin: string;
+}
+
+export interface TspRequestPayload {
+  appId: string;
+  data: string;
+  requestId: string;
+  version: string;
+  sign: string;
+}
+
+export interface EappRequestPayload {
+  randomstr: string;
+  apiCode: string;
+  appId: string;
+  sign: string;
+  transationid: string;
+  body: string;
+  timestamp: string;
 }
 
 export interface ProtocolResponse {
