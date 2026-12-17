@@ -8,10 +8,6 @@ enum DataSourceMode: String {
     static let defaultsKey = "exeed.dataSourceMode"
 }
 
-enum RefreshPreferences {
-    static let autoRefreshKey = "exeed.autoRefresh"
-}
-
 struct VehicleContent {
     let vehicle: VehicleSummary
     let status: VehicleStatus

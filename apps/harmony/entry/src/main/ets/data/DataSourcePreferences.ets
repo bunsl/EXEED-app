@@ -19,15 +19,6 @@ export class DataSourcePreferences {
     this.store.flushSync();
   }
 
-  getAutoRefresh(): boolean {
-    return this.store.getSync('auto_refresh', true) as boolean;
-  }
-
-  setAutoRefresh(enabled: boolean): void {
-    this.store.putSync('auto_refresh', enabled);
-    this.store.flushSync();
-  }
-
   getThemeMode(): string {
     return this.store.getSync('theme_mode', 'auto') as string;
   }

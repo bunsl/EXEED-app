@@ -136,7 +136,6 @@ fun ExeedApp() {
     val dataSourcePreferences = remember { DataSourcePreferences(context) }
     val protocolConfig = remember { ProtocolConfigs.fromBuildConfig() }
     val protocolConfigured = remember { ProtocolConfigs.isConfigured(protocolConfig) }
-    var autoRefresh by remember { mutableStateOf(dataSourcePreferences.autoRefresh) }
     var themeMode by remember {
         mutableStateOf(AppThemeMode.fromStorage(dataSourcePreferences.themeMode))
     }
@@ -203,15 +202,6 @@ fun ExeedApp() {
         }
     }
 
-    LaunchedEffect(mode, autoRefresh) {
-        if (mode == DataSourceMode.CLOUD && autoRefresh) {
-            while (true) {
-                delay(60_000)
-                refreshNonce++
-            }
-        }
-    }
-
     val activeContent = if (mode == DataSourceMode.DEMO) demoContent else cloudContent
 
     LaunchedEffect(themeMode) {
@@ -259,7 +249,6 @@ fun ExeedApp() {
                 savedToken = savedToken,
                 mode = mode,
                 protocolConfigured = protocolConfigured,
-                autoRefresh = autoRefresh,
                 themeMode = themeMode,
                 onSelectMode = { nextMode ->
                     if (nextMode == DataSourceMode.CLOUD) {
@@ -271,10 +260,6 @@ fun ExeedApp() {
                         mode = DataSourceMode.DEMO
                         dataSourcePreferences.mode = DataSourceMode.DEMO
                     }
-                },
-                onToggleAutoRefresh = { enabled ->
-                    autoRefresh = enabled
-                    dataSourcePreferences.autoRefresh = enabled
                 },
                 onSelectTheme = { nextMode ->
                     themeMode = nextMode

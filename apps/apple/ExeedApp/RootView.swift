@@ -103,7 +103,6 @@ struct RootView: View {
     @State private var cloudLoading = false
     @State private var cloudError: String?
     @State private var loadRevision = 0
-    @State private var autoRefresh: Bool
     @State private var themeMode: AppThemeMode
 
     init() {
@@ -126,8 +125,6 @@ struct RootView: View {
             ? .cloud
             : .demo
         _mode = State(initialValue: initialMode)
-        let refreshSetting = UserDefaults.standard.object(forKey: RefreshPreferences.autoRefreshKey) as? Bool
-        _autoRefresh = State(initialValue: refreshSetting ?? true)
         let storedTheme = AppThemeMode(
             rawValue: UserDefaults.standard.string(forKey: AppThemeMode.defaultsKey) ?? ""
         ) ?? .auto
@@ -187,14 +184,6 @@ struct RootView: View {
             }
         }
         .task(id: loadRevision) { await loadData() }
-        .task(id: "\(mode.rawValue)-\(autoRefresh)") {
-            guard mode == .cloud, autoRefresh else { return }
-            while !Task.isCancelled {
-                try? await Task.sleep(nanoseconds: 60_000_000_000)
-                if Task.isCancelled { break }
-                loadRevision += 1
-            }
-        }
         .task {
             while !Task.isCancelled {
                 try? await Task.sleep(nanoseconds: 60_000_000_000)
@@ -225,13 +214,8 @@ struct RootView: View {
                 savedToken: $savedToken,
                 mode: mode,
                 protocolConfigured: protocolConfigured,
-                autoRefresh: autoRefresh,
                 themeMode: themeMode,
                 onSelectMode: { selectMode($0) },
-                onToggleAutoRefresh: { enabled in
-                    autoRefresh = enabled
-                    UserDefaults.standard.set(enabled, forKey: RefreshPreferences.autoRefreshKey)
-                },
                 onSelectTheme: { mode in
                     themeMode = mode
                     UserDefaults.standard.set(mode.rawValue, forKey: AppThemeMode.defaultsKey)

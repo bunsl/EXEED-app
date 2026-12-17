@@ -44,12 +44,10 @@ struct Index {
   @State cloudLoading: boolean = false;
   @State cloudError: string = '';
   @State cloudReady: boolean = false;
-  @State autoRefresh: boolean = true;
   @State themeMode: AppThemeMode = AppThemeMode.AUTO;
   private readonly tokenStore: AssetTokenStore = new AssetTokenStore();
   private dataSourcePreferences: DataSourcePreferences | null = null;
   private protocolConfig: ExeedProtocolConfig | null = null;
-  private pollTimer: number = -1;
   private themeTimer: number = -1;
 
   aboutToAppear(): void {
@@ -66,7 +64,6 @@ struct Index {
   }
 
   aboutToDisappear(): void {
-    this.stopPolling();
     this.stopThemeTimer();
   }
 
@@ -77,7 +74,6 @@ struct Index {
     this.savedToken = token !== null ? token : '';
     this.protocolConfig = ProtocolConfigLoader.load(context);
     this.protocolConfigured = this.protocolConfig !== null;
-    this.autoRefresh = this.dataSourcePreferences.getAutoRefresh();
     this.themeMode = themeModeFromStorage(this.dataSourcePreferences.getThemeMode());
     this.applyThemePalette();
 
@@ -90,7 +86,6 @@ struct Index {
     if (stored === DataSourceMode.CLOUD) {
       this.activeMode = DataSourceMode.CLOUD;
       await this.loadCloud();
-      this.startPolling();
     } else {
       this.activeMode = DataSourceMode.DEMO;
       this.applyDemoContent();
@@ -140,33 +135,12 @@ struct Index {
         this.dataSourcePreferences.setMode(DataSourceMode.CLOUD);
       }
       this.loadCloud();
-      this.startPolling();
     } else {
       this.activeMode = DataSourceMode.DEMO;
       if (this.dataSourcePreferences !== null) {
         this.dataSourcePreferences.setMode(DataSourceMode.DEMO);
       }
       this.applyDemoContent();
-      this.stopPolling();
-    }
-  }
-
-  private startPolling(): void {
-    this.stopPolling();
-    if (this.activeMode !== DataSourceMode.CLOUD || !this.autoRefresh) {
-      return;
-    }
-    this.pollTimer = setInterval(() => {
-      if (this.activeMode === DataSourceMode.CLOUD && this.autoRefresh && !this.cloudLoading) {
-        this.loadCloud();
-      }
-    }, 60000);
-  }
-
-  private stopPolling(): void {
-    if (this.pollTimer !== -1) {
-      clearInterval(this.pollTimer);
-      this.pollTimer = -1;
     }
   }
 
@@ -497,14 +471,6 @@ struct Index {
           },
           onSelectMode: (mode: DataSourceMode) => {
             this.selectMode(mode);
-          },
-          autoRefresh: this.autoRefresh,
-          onToggleAutoRefresh: (enabled: boolean) => {
-            this.autoRefresh = enabled;
-            if (this.dataSourcePreferences !== null) {
-              this.dataSourcePreferences.setAutoRefresh(enabled);
-            }
-            this.startPolling();
           },
           themeMode: this.themeMode,
           onSelectTheme: (mode: AppThemeMode) => {

@@ -29,8 +29,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -60,10 +58,8 @@ fun SessionSheet(
     savedToken: String?,
     mode: DataSourceMode,
     protocolConfigured: Boolean,
-    autoRefresh: Boolean,
     themeMode: AppThemeMode,
     onSelectMode: (DataSourceMode) -> Unit,
-    onToggleAutoRefresh: (Boolean) -> Unit,
     onSelectTheme: (AppThemeMode) -> Unit,
     onSave: (String) -> Unit,
     onClear: () -> Unit,
@@ -335,32 +331,20 @@ fun SessionSheet(
                         .padding(horizontal = 13.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Column(Modifier.weight(1f)) {
+                    Column {
                         Text(
-                            text = "自动刷新",
+                            text = "数据刷新",
                             color = ExeedColors.TextPrimary,
                             fontSize = 12.5.sp,
                             fontWeight = FontWeight.SemiBold,
                         )
                         Text(
-                            text = "云端只读模式下每 60 秒刷新一次",
+                            text = "为避免频繁请求唤醒车辆，云端车况不会自动轮询。仅在应用首次加载、切换数据源或手动点击刷新时请求。",
                             color = ExeedColors.TextMuted,
                             fontSize = 10.5.sp,
                             lineHeight = 15.sp,
                         )
                     }
-                    Switch(
-                        checked = autoRefresh,
-                        onCheckedChange = onToggleAutoRefresh,
-                        colors = SwitchDefaults.colors(
-                            checkedThumbColor = ExeedColors.OnAccent,
-                            checkedTrackColor = ExeedColors.Accent,
-                            checkedBorderColor = ExeedColors.Accent,
-                            uncheckedThumbColor = ExeedColors.TextMuted,
-                            uncheckedTrackColor = ExeedColors.SurfaceHigh,
-                            uncheckedBorderColor = ExeedColors.LineStrong,
-                        ),
-                    )
                 }
 
                 OutlinedTextField(

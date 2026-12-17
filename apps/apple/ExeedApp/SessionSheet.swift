@@ -6,10 +6,8 @@ struct SessionSheet: View {
     @Binding var savedToken: String?
     let mode: DataSourceMode
     let protocolConfigured: Bool
-    let autoRefresh: Bool
     let themeMode: AppThemeMode
     let onSelectMode: (DataSourceMode) -> Void
-    let onToggleAutoRefresh: (Bool) -> Void
     let onSelectTheme: (AppThemeMode) -> Void
 
     @Environment(\.dismiss) private var dismiss
@@ -254,24 +252,15 @@ struct SessionSheet: View {
     private var refreshCard: some View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("自动刷新")
+                Text("数据刷新")
                     .font(.system(size: 12.5, weight: .semibold))
                     .foregroundStyle(Theme.textPrimary)
-                Text("云端只读模式下每 60 秒刷新一次")
+                Text("为避免频繁请求唤醒车辆，云端车况不会自动轮询。仅在应用首次加载、切换数据源或手动点击刷新时请求。")
                     .font(.system(size: 10.5))
                     .foregroundStyle(Theme.textMuted)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 0)
-            Toggle(
-                "",
-                isOn: Binding(
-                    get: { autoRefresh },
-                    set: { onToggleAutoRefresh($0) }
-                )
-            )
-            .labelsHidden()
-            .tint(Theme.accent)
         }
         .padding(.horizontal, 13)
         .padding(.vertical, 10)

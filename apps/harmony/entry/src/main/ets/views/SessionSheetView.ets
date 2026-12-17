@@ -10,13 +10,11 @@ export struct SessionSheetView {
   @Prop savedToken: string = '';
   @Prop mode: DataSourceMode = DataSourceMode.DEMO;
   @Prop protocolConfigured: boolean = false;
-  @Prop autoRefresh: boolean = true;
   @Prop themeMode: AppThemeMode = AppThemeMode.AUTO;
   onDismiss: () => void = () => {};
   onSaved: (token: string) => void = (token: string) => {};
   onCleared: () => void = () => {};
   onSelectMode: (mode: DataSourceMode) => void = (mode: DataSourceMode) => {};
-  onToggleAutoRefresh: (enabled: boolean) => void = (enabled: boolean) => {};
   onSelectTheme: (mode: AppThemeMode) => void = (mode: AppThemeMode) => {};
   @State input: string = '';
   @State message: string = '';
@@ -245,23 +243,17 @@ export struct SessionSheetView {
   refreshCard() {
     Row({ space: 10 }) {
       Column({ space: 2 }) {
-        Text('自动刷新')
+        Text('数据刷新')
           .fontSize(12.5)
           .fontWeight(FontWeight.Medium)
           .fontColor(this.palette.textPrimary)
-        Text('云端只读模式下每 60 秒刷新一次')
+        Text('为避免频繁请求唤醒车辆，云端车况不会自动轮询。仅在应用首次加载、切换数据源或手动点击刷新时请求。')
           .fontSize(10.5)
           .lineHeight(15)
           .fontColor(this.palette.textMuted)
       }
       .alignItems(HorizontalAlign.Start)
       .layoutWeight(1)
-
-      Toggle({ type: ToggleType.Switch, isOn: this.autoRefresh })
-        .selectedColor(this.palette.accent)
-        .onChange((isOn: boolean) => {
-          this.onToggleAutoRefresh(isOn);
-        })
     }
     .width('100%')
     .padding({ left: 13, right: 13, top: 10, bottom: 10 })
