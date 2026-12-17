@@ -39,9 +39,9 @@ protocol/
 | 充电 | `plugged`、`charging`、`powerKw`、`limitPct`、`sessionKwh`、`remainMinutes`、`schedule`、`batteryPreheat` | 同上；预约字段为应用层结构 |
 | 位置 | `lat`、`lng`、`address`、`parkingSpot`、`updatedAt` | 同上；语义未确认时保留原值或空值 |
 | 安防 | `sentryOn`、`sentrySensitivity`、`geofenceEnabled`、`geofenceRadiusM`、`alarmActive` | 同上；写操作不在当前契约中 |
-| 扩展车况 | `telemetry`（`key` / `group` / `label` / `value` / `unit`）、`reportedAt` | EXEED-Ha confirmed 字段；`telemetry` 固定输出字段，缺失值为空 |
+| 扩展车况 | `telemetry`（`key` / `group` / `label` / `value` / `unit`）、`reportedAt` | EXEED-Ha 字段；confirmed 字段按语义映射，待确认字段以 `pending*` 分组透传原始值，缺失值为空 |
 
-EXEED 原始字段（119 个，含重复口径、哨兵值和未确认枚举）到上述模型的映射表在 v0.2 落地。当前 73 个 confirmed 字段全部处理：72 个原始键映射到强类型属性或 `telemetry`，`vin` 仅用于本地标识和尾号；46 个未确认字段保持不映射。
+EXEED 原始字段（119 个，含重复口径、哨兵值和未确认枚举）到上述模型的映射表在 v0.2 落地。当前 73 个 confirmed 字段全部处理：72 个原始键映射到强类型属性或 `telemetry`，`vin` 仅用于本地标识和尾号；46 个未确认字段以原始值进入 `telemetry` 的 `pending*` 分组，不作为语义确认值使用。
 
 正式映射表见 [field-mapping.md](field-mapping.md)：只映射 `confirmed=True` 字段，未确认或缺失字段保持为空，原始响应留在 `CloudSnapshot.raw`。
 
@@ -103,7 +103,7 @@ EXEED 原始字段（119 个，含重复口径、哨兵值和未确认枚举）�
 ## v0.2 还需要补充的内容
 
 1. 后台刷新与生命周期策略。
-2. Apple 与 HarmonyOS 界面运行验证、真实账号联调；对其余 46 个未确认字段逐项验证后再决定是否映射。
+2. Apple 与 HarmonyOS 界面运行验证、真实账号联调；对其余 46 个已以原始值展示的未确认字段逐项验证后再提升为 confirmed 映射。
 3. 日志脱敏与抓包验证的自动化检查。
 
 ## 安全规则

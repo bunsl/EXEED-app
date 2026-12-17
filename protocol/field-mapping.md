@@ -8,8 +8,8 @@
 
 ## 原则
 
-- 只映射参考集成中 `confirmed=True` 的字段。EXEED-Ha 的 119 个字段中，73 个 confirmed 字段全部纳入处理，46 个未确认字段不进入规范模型。
-- 缺失、非法值、未确认字段保持 `nil` / `null` / `undefined`；UI 显示“--”“状态未知”或隐藏，不用 0、空字符串或演示值补齐。
+- 只把参考集成中 `confirmed=True` 的字段映射为强类型规范字段。EXEED-Ha 的 119 个字段中，73 个 confirmed 字段全部纳入规范处理，46 个未确认字段仅以原始值展示在 `pending*` 分组，不进入强类型规范字段。
+- 已确认字段的缺失或非法值保持 `nil` / `null` / `undefined`；待确认字段仅原样透传原始文本，缺失时同样为空。UI 显示“--”“未知”或“待确认原始值”，不用 0、空字符串或演示值补齐，也不翻译未确认枚举或做派生计算。
 - 原始响应仍保存在 `CloudSnapshot.raw` 中，供后续确认映射和诊断使用，不进入日志。
 - 完整 VIN 只用于本地标识、接口请求和内部映射；对外 `VehicleSummary.id` 为带固定前缀的 SHA-256 截断，界面只显示 VIN 后六位。
 - 原始 `systemDatetime` 是无时区字符串，按设备本地时区解释后转为 UTC ISO 8601（例如 `2026-12-06 22:23:38` 在 Asia/Shanghai 为 `2026-12-06T14:23:38Z`）。
@@ -64,25 +64,28 @@
 - `time` → `VehicleStatus.reportedAt`，页面标签为“最后上报时间”，与 `systemDatetime` 派生的 `lastSeenAt`（“车辆数据时间”）分开显示。
 - `vin` → 只用于本地标识和 `VehicleSummary.vinSuffix`；完整 VIN 不进入页面、不进入日志、不进入 `TelemetryField`。
 
-当前覆盖统计：`CloudMapper` 引用 72 个 confirmed 原始键，`vin` 通过车辆列表做内部标识并只展示尾号；因此 73 个 confirmed 字段全部有处理。46 个未确认字段保持不映射。
+当前覆盖统计：`CloudMapper` 引用 72 个 confirmed 原始键，`vin` 通过车辆列表做内部标识并只展示尾号；73 个 confirmed 字段全部有处理。46 个未确认字段以原始值进入 `TelemetryField`（5 个 `pending*` 分组），因此 119 个字段都有只读展示。`VehicleStatus.telemetry` 固定输出 86 个字段（40 个 confirmed 扩展字段 + 46 个待确认字段）；`reportedAt` 另为独立属性。
 
 页面放置：
 
 - 控车：`drive`、车身、空调、`rearSeats`、`tireBar` + `tireTemp`，并补充 kPa 原始胎压和告警车轮；
 - 充电：`range`、`chargingInput`、充电状态与电池健康；
-- 报告：当前快照、`efficiency`、`sinceCharge`、`sinceRefuel`、`energyBreakdown` 与数据接入进度；
+- 报告：当前快照、`efficiency`、`sinceCharge`、`sinceRefuel`、`energyBreakdown`、数据接入进度，以及 46 个待确认字段的原始值分组；
 - 钥匙：车辆访问、车辆档案、VIN 后六位与数字钥匙空状态；
 - 安防：位置、安全状态与两个时间字段。
 
-## 暂不映射
+## 待确认原始字段（46 个，仅原始值展示）
 
-剩余 46 个字段在参考集成中未确认（`confirmed=False` 或未标记 confirmed），语义不稳定或当前快照形状过于有限，规范模型保持为空。其中 6 个旧口径续航字段还被参考集默认禁用。当前包括：
+这些字段在参考集成中为 `confirmed=False` 或未标记 confirmed，未进入 `VehicleStatus` 的强类型属性。三端只在 `TelemetryField` 中输出其原始文本，分组名以 `pending` 开头；页面明确标注“语义与单位待确认”，不用于充电、安防、续航等判断，也不参与派生计算。
 
-- 所有车窗状态（`*WindowState`）与天窗 / 遮阳帘状态。
-- `chargingGun`、`chargingGunDc`、`chargingFlag` 与充电功率 / 上限 / 会话 / 预约字段。
-- `sentinelMode`、防盗与围栏相关字段。
-- SOH、循环次数、12V 电压、电池温度、车外温度、空调风量 / 模式 / 除霜 / 内循环。
-- `childLock`、位置地址、停车场等没有确认来源的字段。
-- 充电桩数据、电池包绝缘、尾翼 / 尾门动作、车辆就绪状态、车况类型标记、计费与时间提醒类未确认字段。
+| 分组 | 数量 | 原始字段 | 页面标签 / 参考单位 |
+| --- | --- | --- | --- |
+| `pendingBody` | 16 | `frontLeftWindowState`、`frontRightWindowState`、`backLeftWindowState`、`backRightWindowState`、`sunshadeOpening`、`sunshadeMoveState`、`fWinHeatingState`、`rWinHeatingState`、`rearviewMirrorHeatingState`、`frontTrunkState`、`gloveBoxState`、`trunkLock`、`liftgateOperateState`、`carSpoilerState`、`engineState`、`airPur` | 车窗、遮阳帘开度 / %、遮阳帘动作、风挡/后视镜加热、前备箱、手套箱、后备箱锁、尾门动作、尾翼、发动机、空气净化 |
+| `pendingCharging` | 9 | `chargingFlag`、`chargingGun`、`chargingGunDc`、`chargingStationCurrent`、`chargingStationVoltage`、`bmsState`、`totalVoltage`、`totalCurrent`、`batteryPackInsulation` | 充电状态、充电枪、直流充电枪、充电桩电流 / A、充电桩电压 / V、电池状态、总电压 / V、总电流 / A、电池包绝缘电阻 |
+| `pendingEnergy` | 14 | `averageElectricityNew`、`averageFuelRev`、`averageFuelRevNew`、`avgEnergyLoss`、`comprehensiveMileage`、`comprehensiveMileageCltc`、`comprehensiveMileageWltc`、`oilOdometer`、`electricitymileage`、`electricitymileageCltc`、`electricitymileageWltc`、`fuelMileage`、`fuelMileageCltc`、`fuelMileageWltc` | 平均电耗/油耗原始精度、平均能量损耗、综合续航 / CLTC / WLTC、燃油里程，以及 6 个旧口径续航字段（原始值，单位按参考口径显示） |
+| `pendingSystem` | 5 | `carExecuteTime`、`carReadyId`、`carReadyStatus`、`conditionTypeFlag`、`powerOnCountingStatus` | 指令执行时间、车辆就绪 ID / 状态、车况类型标记、上电计时状态 |
+| `pendingSecurity` | 2 | `carAntiTheftState`、`sentinelMode` | 防盗状态、哨兵模式 |
 
-后续只有在真实响应或独立验证确认语义后，才扩展这张表，并同步更新三端映射与测试。
+其中 6 个旧口径续航字段在参考集被默认禁用，仍只作为原始值展示，不作为有效续航口径。待确认字段缺失时 `value` 为空；有值时保留原始字符串，部分字段附带的单位仅来自参考口径，需在实车核对。
+
+后续只有在真实响应或独立验证确认语义后，才把字段从 `pending*` 提升为 confirmed 映射，并同步更新三端映射与测试。

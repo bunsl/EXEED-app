@@ -4,7 +4,7 @@
 
 面向 EXEED 车主的 **Apple / Android / HarmonyOS 原生三端**。本项目不做网页版、PWA、WebView 外壳或后端服务：三端各自使用原生语言、原生界面和系统安全存储，共享一份语言无关的协议契约与合成测试数据。
 
-当前处于 **v0.2 开发中**：v0.1 的三端原生骨架、首页、六个一级导航、演示数据链路和模块预览页已完成；v0.2 已加入三端协议核心、本机凭据导入与系统安全存储、原生网络 Provider、只读数据源切换，以及深色 / 白天 / 自动三套主题。当前 main 还将控车、充电、报告、钥匙、安防从计划占位补成只读模块数据页，并按 EXEED-Ha confirmed 字段扩展车况；云端刷新已改为首次加载与手动刷新，避免频繁请求唤醒车辆。默认展示演示数据；配置协议参数并导入 eApp token 后可切换到云端只读模式，车控写操作保持关闭。
+当前处于 **v0.2 开发中**：v0.1 的三端原生骨架、首页、六个一级导航、演示数据链路和模块预览页已完成；v0.2 已加入三端协议核心、本机凭据导入与系统安全存储、原生网络 Provider、只读数据源切换，以及深色 / 白天 / 自动三套主题。当前 main 还将控车、充电、报告、钥匙、安防从计划占位补成只读模块数据页，并接入 EXEED-Ha 全部 119 个车况字段（73 confirmed + 46 待确认原始值）；云端刷新已改为首次加载与手动刷新，避免频繁请求唤醒车辆。默认展示演示数据；配置协议参数并导入 eApp token 后可切换到云端只读模式，车控写操作保持关闭。
 
 > 非官方项目，与奇瑞、星途、雄狮无隶属关系。仅用于本人车辆或已获授权的账号。
 
@@ -59,21 +59,21 @@ v0.2.0 发布后，当前 main 已将三端除首页外的五个 Tab 从“路�
 
 - **控车**：驾驶摘要（总里程、挡位、车速、高压系统状态、电量提醒）、门锁、车窗、后备箱、天窗、四门/前机舱、空调、前排与后排座椅、方向盘加热；轮胎区同时展示 bar 原字段、胎温、kPa 原始胎压和告警；
 - **充电**：SOC 进度、纯电/综合续航、油量、电池温度、燃油原始续航与 CLTC/WLTC 续航口径、充电口状态、交流充电电流/电压与慢充功率、充电枪、充电功率、上限、本次充电、预计剩余、预约、SOH、循环次数与 12V 电压；
-- **报告**：当前快照体检、数据来源与车辆数据时间/最后上报时间、累计里程、平均电耗/油耗、充电后与加油后统计、能量分配、能力接入进度、历史报告空状态；
+- **报告**：当前快照体检、数据来源与车辆数据时间/最后上报时间、累计里程、平均电耗/油耗、充电后与加油后统计、能量分配、能力接入进度、历史报告空状态，以及 46 个待确认字段的原始值分组；
 - **钥匙**：门锁/在线/更新时间、VIN 后六位、车辆档案与数字钥匙未接入说明；
 - **安防**：位置坐标/停车场/更新时间、车辆数据时间与最后上报时间、哨兵、电子围栏、告警、在线状态与告警时间线空状态。
 
 三端采用同一套只读优先级：缺失字段显示 `--` / “未知 / 状态未知”，未接入能力显示空状态或接入进度；写操作继续以页内门禁说明标注，不出现可点击的假开关。页面数据全部来自当前 `VehicleStatus` / `VehicleSummary`，未新增云端写请求。
 
-数据接入范围：EXEED-Ha 的 119 个车况字段中，73 个 confirmed 字段全部进入数据层（72 个原始键映射；`vin` 仅用于本地标识和尾号展示）；46 个未确认字段继续不映射并显示为未知。扩展字段通过 `VehicleStatus.telemetry` 的 `TelemetryField` 列表承载，`reportedAt` 单独对应原始 `time` 字段；字段口径见 [field-mapping.md](protocol/field-mapping.md)。
+数据接入范围：EXEED-Ha 的 119 个车况字段全部有只读展示。其中 73 个 confirmed 字段进入语义映射（72 个原始键；`vin` 仅用于本地标识和尾号展示），46 个未确认字段以原始文本进入 `VehicleStatus.telemetry` 的 `pending*` 分组，并在报告页标注“语义与单位待确认”，不用于状态判断或派生计算。`VehicleStatus.telemetry` 固定输出 86 个字段（40 个已确认扩展字段 + 46 个待确认字段），`reportedAt` 单独对应原始 `time` 字段；字段口径见 [field-mapping.md](protocol/field-mapping.md)。
 
 刷新策略：为避免车辆被频繁唤醒，三端已移除 60 秒自动轮询和自动刷新开关。云端车况只在应用首次加载、切换数据源或用户手动点击刷新时请求；切换页面、主题计时器、后台停留都不会触发车辆数据请求。应用级 `sdk_token` 只做内存缓存和到期前刷新，不构成车况轮询。
 
-验证记录：Android 通过 `assembleDebug`、33 项单元测试和模拟器逐页检查；扩展 confirmed 字段与移除自动轮询后的代码通过 GitHub Actions [workflow run 49970129152](https://github.com/bunsl/EXEED-app/actions/runs/49970129152) 的 Android 构建与 Apple 模拟器 XCTest / unsigned IPA 构建；HarmonyOS 通过本地 ArkTS 编译与 debug HAP 打包。
+验证记录：Android 通过 `assembleDebug`、34 项单元测试和模拟器逐页检查；119 个字段接入（73 confirmed + 46 待确认原始值）通过 GitHub Actions [workflow run 49995622325](https://github.com/bunsl/EXEED-app/actions/runs/49995622325) 的 Android 构建与 Apple 模拟器 XCTest / unsigned IPA 构建；HarmonyOS 通过本地 ArkTS 编译与 debug HAP 打包。
 
 ## GitHub Actions 发布
 
-`.github/workflows/release.yml` 在推送到 `main` 时构建验证 Android 与 Apple，在推送 `v*` 标签时发布 GitHub Release。Android 提供 debug APK 与 release APK（配置签名 Secrets 后生成签名包，否则为 unsigned）；Apple 在 macOS runner 上运行 XCTest 并生成 unsigned IPA。HarmonyOS HAP 暂不包含在 GitHub 自动构建中，原因、所需 Secrets 与手动触发方式见 [release.md](docs/release.md)。最近一次页面重构验证见 workflow run 49962492403；完整产物见对应 Release。
+`.github/workflows/release.yml` 在推送到 `main` 时构建验证 Android 与 Apple，在推送 `v*` 标签时发布 GitHub Release。Android 提供 debug APK 与 release APK（配置签名 Secrets 后生成签名包，否则为 unsigned）；Apple 在 macOS runner 上运行 XCTest 并生成 unsigned IPA。HarmonyOS HAP 暂不包含在 GitHub 自动构建中，原因、所需 Secrets 与手动触发方式见 [release.md](docs/release.md)。最近一次 119 字段接入验证见 workflow run 49995622325；完整产物见对应 Release。
 
 当前已发布 [EXEED v0.2.0](https://github.com/bunsl/EXEED-app/releases/tag/v0.2.0)：包含 Android debug APK、unsigned release APK、iOS unsigned IPA 与校验和文件。
 
@@ -194,7 +194,7 @@ xcodebuild -project ExeedApp.xcodeproj -scheme ExeedApp \
 | 版本 | 目标 | 关键门槛 |
 | --- | --- | --- |
 | **v0.1** 已提交 | 三端原生骨架与演示数据 | 六页导航、统一视觉、三套 Provider、Android / HarmonyOS 构建、Android 模拟器截图、Apple 工程配置 |
-| **v0.2** 进行中 | 三端设备端云端只读接入 | 独立实现 eApp / NTSP 签名；手动导入 eApp token 并保存在 Keychain / Android Keystore / HarmonyOS Asset Store Kit；统一字段映射（confirmed 字段全覆盖，未确认字段不映射）；三套主题补齐；云端首次加载与手动刷新（不自动轮询，避免唤醒车辆）；控车 / 充电 / 报告 / 钥匙 / 安防五个只读模块页 |
+| **v0.2** 进行中 | 三端设备端云端只读接入 | 独立实现 eApp / NTSP 签名；手动导入 eApp token 并保存在 Keychain / Android Keystore / HarmonyOS Asset Store Kit；统一字段映射（73 个 confirmed 语义映射 + 46 个待确认原始值）；三套主题补齐；云端首次加载与手动刷新（不自动轮询，避免唤醒车辆）；控车 / 充电 / 报告 / 钥匙 / 安防五个只读模块页 |
 | **v0.3** | 受控写操作 | 动作能力目录、车型校验、异步回执、幂等键、结果未知状态、审计；未验证动作保持关闭；三端行为一致 |
 | **v0.4** | 能量、行程与报告 | 只使用云端真实返回的数据；没有接口的模块继续留空并注明依赖 |
 | **v0.5** | 发布加固 | App Store / Google Play / AppGallery 签名与隐私清单、后台刷新、离线只读快照、Deep Link、可选的桌面 Widget；发布说明与回滚流程 |

@@ -16,6 +16,7 @@ ArkTS + ArkUI client for HarmonyOS NEXT / HarmonyOS 6.
 - v0.2 第七批：`AppStorage('themePalette')` 三套主题、外观与自动刷新设置（第九批已移除自动轮询）；每分钟主题检查。
 - v0.2 第八批：控车、充电、报告、钥匙、安防改为只读模块数据页；使用 `VehicleStatus` / `VehicleSummary` 展示真实字段、未知值、接入进度和写操作门禁；ArkTS 编译与 debug HAP 构建通过。
 - v0.2 第九批：按 EXEED-Ha confirmed 字段扩展到 73 个字段；新增 `TelemetryField` / `reportedAt` 模型与映射，控车增加驾驶摘要、后排座椅、bar 胎压与胎温，充电增加续航口径与交流输入，报告增加平均能耗、补能后统计与能量分配；ArkTS 编译与 debug HAP 构建通过。
+- v0.2 第十批：剩余 46 个未确认字段以 `pending*` 分组接入为原始值，报告页增加 5 个待确认分组并将“数据接入进度”更新为 73 confirmed + 46 待确认；119 个字段均有只读展示，ArkTS 编译与 debug HAP 构建通过。
 
 ## 工具链
 

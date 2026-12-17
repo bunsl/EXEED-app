@@ -119,7 +119,7 @@ export interface VehicleProvider {
 - **缺失值**：可选字段缺失表示“接口未返回或当前不可用”，不用 `0` 或猜测值补全。
 - **能力声明**：只列当前适配器已实现且该车可用的能力；协议目录中存在不代表实际可用。
 - **共享边界**：`protocol/fixtures/` 是合成样例，三端当前各自在 provider 中写死同类演示数据；v0.2 增加解码与契约测试，保证三端与夹具一致。
-- **云端映射**：`CloudMapper` 把确认字段映射到规范模型，未确认字段保持为空；当前覆盖 EXEED-Ha 的 73 个 confirmed 字段（72 个原始键映射，`vin` 仅尾号），新增字段以 `TelemetryField` 列表承载；规则与未映射清单见 [field-mapping.md](../protocol/field-mapping.md)。
+- **云端映射**：`CloudMapper` 把 73 个 confirmed 字段映射到规范模型（72 个原始键，`vin` 仅尾号）；46 个未确认字段以原始文本进入 `TelemetryField` 的 `pending*` 分组，不进入强类型语义字段。`VehicleStatus.telemetry` 固定输出 86 个字段；规则见 [field-mapping.md](../protocol/field-mapping.md)。
 
 ### 3.4 界面与设计系统
 
@@ -128,7 +128,7 @@ export interface VehicleProvider {
 - Apple 使用 SF Symbols，Android 使用 Material Icons，HarmonyOS 使用系统 `SymbolGlyph`。
 - v0.1 只实现深色主题；v0.2 已补齐深色 / 白天 / 自动三套主题，三端使用相同令牌与“电量 × 时段”规则，实测对比度见 [themes.md](themes.md)。
 - 三端都显示数据源标签（“演示数据 · 未连接云端”或“云端数据 · 只读”）与页面尾部只读说明。
-- 除首页外的控车、充电、报告、钥匙、安防五个模块读取当前 `VehicleStatus` / `VehicleSummary`：控车按驾驶摘要、车身、空调、后排座椅、轮胎温度分组；充电展示 SOC、续航口径（CLTC / WLTC / 原始燃油续航）、充电口与交流输入；报告展示平均能耗、补能后统计、能量分配与数据时间。页面使用分组指标卡、详情行、电量进度条、能力接入进度与空状态；缺失字段显示“未知 / -- / 状态未知”，未接入能力不生成模拟数据。
+- 除首页外的控车、充电、报告、钥匙、安防五个模块读取当前 `VehicleStatus` / `VehicleSummary`：控车按驾驶摘要、车身、空调、后排座椅、轮胎温度分组；充电展示 SOC、续航口径（CLTC / WLTC / 原始燃油续航）、充电口与交流输入；报告展示平均能耗、补能后统计、能量分配、数据时间以及 46 个待确认字段的原始值分组。页面使用分组指标卡、详情行、电量进度条、能力接入进度与空状态；缺失字段显示“未知 / -- / 状态未知”，未接入能力不生成模拟数据。
 - 写操作入口在页面内以门禁说明标注；不出现可点击的假开关。三端保持同一信息结构，平台图标与系统符号按各自规范实现。
 
 ### 3.5 平台工程约定
@@ -149,13 +149,13 @@ export interface VehicleProvider {
 
 三端各自实现同一套只读流程，语义保持一致：
 
-> 当前进展：三端已实现 eApp / TSP 签名、token 规范化、本机凭据导入与系统安全存储、只读客户端、确认字段的规范映射、原生 HTTP transport 与只读云端 Provider，并在 UI 中接入“演示数据 / 云端只读”切换、加载/错误状态、手动刷新和三套主题；除首页外的五个模块已补为只读模块数据页，并按 EXEED-Ha confirmed 字段扩展了车况展示。协议参数和 token 齐全时才会发起云端请求。为避免频繁刷新唤醒车辆，三端已关闭自动轮询，只保留首次加载与手动刷新。Android 本地模拟器已用个人账号完成一次云端只读取数；Apple / HarmonyOS 的真实账号运行态仍待验证。
+> 当前进展：三端已实现 eApp / TSP 签名、token 规范化、本机凭据导入与系统安全存储、只读客户端、确认字段的规范映射、原生 HTTP transport 与只读云端 Provider，并在 UI 中接入“演示数据 / 云端只读”切换、加载/错误状态、手动刷新和三套主题；除首页外的五个模块已补为只读模块数据页，EXEED-Ha 的 119 个车况字段均有只读展示（73 confirmed + 46 待确认原始值）。协议参数和 token 齐全时才会发起云端请求。为避免频繁刷新唤醒车辆，三端已关闭自动轮询，只保留首次加载与手动刷新。Android 本地模拟器已用个人账号完成一次云端只读取数；Apple / HarmonyOS 的真实账号运行态仍待验证。
 
 1. **导入 eApp token。** 在 App 的受保护设置流程中粘贴 eApp token；客户端校验格式后保存。参考实现尚无闭环的星途短信登录入口，所以 v0.2 不假设可以自动登录。
 2. **获取车辆。** 按 eApp 签名规则调用车辆列表接口；在本地维护 `vehicleId ↔ VIN` 映射，对外只展示脱敏信息。
 3. **换取 sdk_token。** 用 eApp token 调用 SDK token 刷新接口，保存短期 token 与用户标识；以 JWT `exp` 计算刷新时机，不写死天数。
 4. **读取车况。** 按 TSP / NTSP 签名规则调用状态接口；请求体里的 `data` 是 JSON 字符串，签名与头字段按上游要求构造。
-5. **规范化映射。** 把 confirmed 原始字段映射到各端 `VehicleStatus` 与 `TelemetryField`；未确认字段不映射、不猜测含义，缺失值保持为空并在页面显示未知。
+5. **规范化映射。** 把 confirmed 原始字段映射到各端 `VehicleStatus` 与 `TelemetryField`；未确认字段只以原始值进入 `pending*` 分组并标注待确认，不猜测含义；缺失值保持为空并在页面显示未知。
 6. **刷新与保活。** 根据 token 过期时间和上游要求刷新；认证失败转为“重新导入 token”状态，不做无限重试。
 
 ### 4.1 安全存储
@@ -234,10 +234,10 @@ export interface VehicleProvider {
 
 | 失败模式 / 验证项 | 现状 / 计划 |
 | --- | --- |
-| Android 构建与测试 | 已通过：`assembleDebug`、33 项 `testDebugUnitTest`；模拟器验证首页、扩展后的五个只读模块页、凭据存储、数据源切换、云端错误态与主题切换/持久化；自动轮询已移除 |
+| Android 构建与测试 | 已通过：`assembleDebug`、34 项 `testDebugUnitTest`；模拟器验证首页、扩展后的五个只读模块页、数据接入进度与待确认原始字段分组、凭据存储、数据源切换、云端错误态及主题切换/持久化；自动轮询已移除 |
 | HarmonyOS 构建 | 已通过：debug `assembleHap`，生成未签名 HAP；五个只读模块页通过 ArkTS 编译与 HAP 打包；尚未运行到模拟器 / 真机 |
-| Apple 构建 | GitHub Actions `macos-15` runner 已通过 XcodeGen、模拟器 XCTest 与 unsigned archive/IPA 构建；扩展 confirmed 字段与关闭自动轮询的代码已在 run 49970129152 通过；Windows 本地未直接运行 Xcode |
-| 只读模块页面 | 三端已把五个非首页 Tab 改为当前模型的只读数据页，并扩展 EXEED-Ha confirmed 字段（73 个字段，VIN 仅尾号）；Android 模拟器验证扩展页面和真实云端数据，HarmonyOS ArkTS 编译与 HAP 打包通过，Apple GitHub Actions（run 49970129152）通过；自动轮询已关闭，仅首次加载与手动刷新 |
+| Apple 构建 | GitHub Actions `macos-15` runner 已通过 XcodeGen、模拟器 XCTest 与 unsigned archive/IPA 构建；119 个字段接入与待确认原始值的代码已在 run 49995622325 通过；Windows 本地未直接运行 Xcode |
+| 只读模块页面 | 三端已把五个非首页 Tab 改为当前模型的只读数据页；EXEED-Ha 的 119 个字段均有只读展示（73 confirmed + 46 待确认原始值，VIN 仅尾号），报告页提供 5 个待确认原始值分组；Android 模拟器验证扩展页面、真实云端数据与接入进度说明，HarmonyOS ArkTS 编译与 HAP 打包通过，Apple GitHub Actions（run 49995622325）通过；自动轮询已关闭，仅首次加载与手动刷新 |
 | 协议签名与 token 工具 | 三端已实现并共享合成向量；Android JUnit 通过、HarmonyOS 编译通过、Apple XCTest 已在 GitHub Actions macOS runner 通过 |
 | 本机凭据导入与存储 | 三端已实现；Android 模拟器验证导入、Keystore 密文落盘、重启读取、清除；HarmonyOS 编译通过；Apple 已随 XCTest 在 macOS runner 编译通过，Keychain 运行时待真机/模拟器验证 |
 | 主题与刷新策略 | Android 调色板与对比度测试通过，模拟器验证浅色 / 深色 / 自动主题与持久化；三端已移除自动刷新开关和 60 秒轮询，只保留首次加载与手动刷新，避免唤醒车辆 |
@@ -248,7 +248,7 @@ export interface VehicleProvider {
 
 测试策略：
 
-- Apple：`ExeedCoreTests` 覆盖演示数据、格式化、签名向量、token 规范化、协议客户端与字段映射；已在 GitHub Actions 的 macOS runner 通过 XcodeGen、模拟器 XCTest 和 unsigned archive 构建。
-- Android：JUnit 覆盖演示 provider 的契约字段、时间派生与未知车辆错误，时间 / 数字 / 胎压格式化，签名向量、token 规范化、协议客户端、字段映射与扩展 confirmed 字段、云端 Provider、transport 与主题解析/对比度；系统安全存储、数据源切换与主题通过模拟器手工验证，Instrumentation 自动化待补。
+- Apple：`ExeedCoreTests` 覆盖演示数据、格式化、签名向量、token 规范化、协议客户端、字段映射与待确认原始字段；已在 GitHub Actions 的 macOS runner 通过 XcodeGen、模拟器 XCTest 和 unsigned archive 构建。
+- Android：JUnit 覆盖演示 provider 的契约字段、时间派生与未知车辆错误，时间 / 数字 / 胎压格式化，签名向量、token 规范化、协议客户端、字段映射、扩展 confirmed 字段与 46 个待确认原始字段、云端 Provider、transport 与主题解析/对比度；系统安全存储、数据源切换与主题通过模拟器手工验证，Instrumentation 自动化待补。
 - HarmonyOS：当前依赖 ArkTS 编译与 HAP 打包；协议工具与 Asset Store 封装已实现，运行测试待加入 Hypium 或等价框架。
 - 三端共同：以 `protocol/fixtures/` 为基准补契约测试；真实账号测试显式 opt-in，不进入默认 CI。
