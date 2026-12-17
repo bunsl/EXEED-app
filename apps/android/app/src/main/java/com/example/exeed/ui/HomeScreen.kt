@@ -104,22 +104,6 @@ fun HomeScreen(status: VehicleStatus, onOpenControl: () -> Unit) {
 }
 
 @Composable
-private fun SourcePill(status: VehicleStatus) {
-    val shape = RoundedCornerShape(50)
-    Text(
-        text = if (status.sample) "演示数据 · 云端只读接入见 v0.2" else "云端数据 · 只读",
-        modifier = Modifier
-            .clip(shape)
-            .background(ExeedColors.AccentSoft)
-            .border(1.dp, ExeedColors.Accent.copy(alpha = 0.24f), shape)
-            .padding(horizontal = 10.dp, vertical = 4.dp),
-        color = ExeedColors.Accent,
-        fontSize = 10.5.sp,
-        lineHeight = 16.sp,
-    )
-}
-
-@Composable
 private fun HeroCard(
     status: VehicleStatus,
     windowsText: String,

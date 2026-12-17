@@ -22,6 +22,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.exeed.model.VehicleStatus
 import com.example.exeed.ui.theme.ExeedColors
 
 @Composable
@@ -56,12 +57,28 @@ fun ReadOnlyNotice() {
         )
         Spacer(Modifier.width(8.dp))
         Text(
-            text = "当前阶段只接通只读演示数据。写操作与未验证能力不会出现在可用入口里。",
+            text = "当前阶段只开放只读车况；写操作与未验证能力保持关闭。",
             color = ExeedColors.TextMuted,
             fontSize = 11.sp,
             lineHeight = 17.sp,
         )
     }
+}
+
+@Composable
+fun SourcePill(status: VehicleStatus) {
+    val shape = RoundedCornerShape(50)
+    Text(
+        text = if (status.sample) "演示数据 · 未连接云端" else "云端数据 · 只读",
+        modifier = Modifier
+            .clip(shape)
+            .background(ExeedColors.AccentSoft)
+            .border(1.dp, ExeedColors.Accent.copy(alpha = 0.24f), shape)
+            .padding(horizontal = 10.dp, vertical = 4.dp),
+        color = ExeedColors.Accent,
+        fontSize = 10.5.sp,
+        lineHeight = 16.sp,
+    )
 }
 
 @Composable
