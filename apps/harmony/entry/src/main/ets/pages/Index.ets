@@ -469,7 +469,9 @@ struct Index {
             } else {
               FeatureView({
                 tab: FEATURE_TABS[this.activeTab - 1],
-                iconRes: TAB_ICONS[this.activeTab]
+                iconRes: TAB_ICONS[this.activeTab],
+                vehicle: this.vehicle,
+                status: this.status
               })
             }
           }

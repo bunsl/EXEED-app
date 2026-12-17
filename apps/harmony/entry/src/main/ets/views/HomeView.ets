@@ -251,7 +251,7 @@ export struct HomeView {
 
   @Builder
   sourcePill() {
-    Text(this.status.sample ? '演示数据 · 云端只读接入见 v0.2' : '云端数据 · 只读')
+    Text(this.status.sample ? '演示数据 · 未连接云端' : '云端数据 · 只读')
       .fontSize(10.5)
       .fontColor(this.palette.accent)
       .padding({ left: 10, right: 10, top: 4, bottom: 4 })
@@ -521,9 +521,7 @@ export struct HomeView {
         .fontSize(16)
         .fontColor([this.palette.accent])
         .margin({ top: 1 })
-      Text(this.status.sample
-        ? '当前阶段只接通只读演示数据。写操作与未验证能力不会出现在可用入口里。'
-        : '当前为云端只读数据。写操作与未验证能力不会出现在可用入口里。')
+      Text('当前阶段只开放只读车况；写操作与未验证能力保持关闭。')
         .fontSize(11)
         .fontColor(this.palette.textMuted)
         .lineHeight(17)
