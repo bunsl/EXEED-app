@@ -37,6 +37,7 @@ public enum CloudMapper {
     ) -> VehicleStatus {
         let raw = snapshot.raw
         let lastSeenAt = parseTimestamp(text(raw, "systemDatetime"), timeZone: rawTimeZone)
+        let reportedAt = parseTimestamp(text(raw, "time"), timeZone: rawTimeZone)
         let rangeEv = intValue(raw, "vcuElectricitymileage", min: 0, max: 10_000_000)
         let fuelRange = intValue(raw, "vcuFuelMileage", min: 0, max: 10_000_000)
         let rangeTotal: Int?
@@ -162,8 +163,131 @@ public enum CloudMapper {
                 geofenceRadiusM: nil,
                 alarmActive: nil
             ),
-            capabilities: capabilities
+            capabilities: capabilities,
+            reportedAt: reportedAt,
+            telemetry: extendedTelemetry(raw)
         )
+    }
+
+    private static func extendedTelemetry(_ raw: [String: Any]) -> [TelemetryField] {
+        [
+            numericField(raw, "vcuFuelMileage", group: "range", label: "燃油续航", unit: "km", min: 0, max: 10_000_000, grouped: true),
+            numericField(raw, "vcuElectricitymileageCltc", group: "range", label: "纯电续航·CLTC", unit: "km", min: 0, max: 10_000_000, grouped: true),
+            numericField(raw, "vcuElectricitymileageWltc", group: "range", label: "纯电续航·WLTC", unit: "km", min: 0, max: 10_000_000, grouped: true),
+            numericField(raw, "vcuFuelMileageCltc", group: "range", label: "燃油续航·CLTC", unit: "km", min: 0, max: 10_000_000, grouped: true),
+            numericField(raw, "vcuFuelMileageWltc", group: "range", label: "燃油续航·WLTC", unit: "km", min: 0, max: 10_000_000, grouped: true),
+
+            numericField(raw, "odometer", group: "drive", label: "总里程", unit: "km", min: 0, max: 10_000_000, grouped: true),
+            enumField(raw, "gearState", group: "drive", label: "挡位", mappings: ["10": "P", "11": "R", "13": "D"], fallbackToRaw: true),
+            numericField(raw, "speedCar", group: "drive", label: "车速", unit: "km/h", min: 0, max: 500),
+            enumField(raw, "hVoltageState", group: "drive", label: "高压系统状态", mappings: ["0": "断开", "1": "接通"]),
+            enumField(raw, "electricityCall", group: "drive", label: "电量提醒标记", mappings: ["0": "正常", "1": "有提醒"]),
+
+            enumField(raw, "chargingCoverState", group: "chargingInput", label: "充电口状态", mappings: ["0": "关闭", "1": "打开"]),
+            numericField(raw, "acCurrent", group: "chargingInput", label: "交流充电电流", unit: "A", min: 0, max: 2000),
+            numericField(raw, "acVoltage", group: "chargingInput", label: "交流充电电压", unit: "V", min: 0, max: 2000),
+            TelemetryField(key: "acPower", group: "chargingInput", label: "慢充功率", value: acPowerValue(raw), unit: "kW"),
+
+            numericField(raw, "averageElectricity", group: "efficiency", label: "平均电耗", unit: "kWh/100km", min: 0, max: 1000),
+            numericField(raw, "averageFuel", group: "efficiency", label: "平均油耗", unit: "L/100km", min: 0, max: 1000),
+
+            numericField(raw, "afterChargingMileage", group: "sinceCharge", label: "充电后行驶里程", unit: "km", min: 0, max: 10_000_000, grouped: true),
+            numericField(raw, "afterChargingAverageEnergy", group: "sinceCharge", label: "充电后平均电耗", unit: "kWh/100km", min: 0, max: 1000),
+            numericField(raw, "afterChargingAverageSpeed", group: "sinceCharge", label: "充电后平均车速", unit: "km/h", min: 0, max: 500),
+
+            numericField(raw, "afterAddOilMileage", group: "sinceRefuel", label: "加油后行驶里程", unit: "km", min: 0, max: 10_000_000, grouped: true),
+            numericField(raw, "afterAddOilAverageEnergy", group: "sinceRefuel", label: "加油后平均能耗", unit: "L/100km", min: 0, max: 1000),
+            numericField(raw, "afterAddOilAverageSpeed", group: "sinceRefuel", label: "加油后平均车速", unit: "km/h", min: 0, max: 500),
+
+            numericField(raw, "afterEnergyLowVoltageRate", group: "energyBreakdown", label: "能量分配·低压", unit: "%", min: 0, max: 100),
+            numericField(raw, "afterEnergyOtherRate", group: "energyBreakdown", label: "能量分配·其他", unit: "%", min: 0, max: 100),
+            numericField(raw, "afterEnergyThermalRate", group: "energyBreakdown", label: "能量分配·空调", unit: "%", min: 0, max: 100),
+            numericField(raw, "afterEnergyTravelRate", group: "energyBreakdown", label: "能量分配·行驶", unit: "%", min: 0, max: 100),
+
+            numericField(raw, "lFrontTyre", group: "tireBar", label: "左前胎压", unit: "bar", min: 0.5, max: 100),
+            numericField(raw, "rFrontTyre", group: "tireBar", label: "右前胎压", unit: "bar", min: 0.5, max: 100),
+            numericField(raw, "lRearTyre", group: "tireBar", label: "左后胎压", unit: "bar", min: 0.5, max: 100),
+            numericField(raw, "rRearTyre", group: "tireBar", label: "右后胎压", unit: "bar", min: 0.5, max: 100),
+            numericField(raw, "lFrontTyreTemp", group: "tireTemp", label: "左前胎温", unit: "°C", min: -50, max: 150),
+            numericField(raw, "rFrontTyreTemp", group: "tireTemp", label: "右前胎温", unit: "°C", min: -50, max: 150),
+            numericField(raw, "lRearTyreTemp", group: "tireTemp", label: "左后胎温", unit: "°C", min: -50, max: 150),
+            numericField(raw, "rRearTyreTemp", group: "tireTemp", label: "右后胎温", unit: "°C", min: -50, max: 150),
+
+            seatField(raw, "lSeatHeatingState2", label: "左后座椅加热"),
+            seatField(raw, "lSeatVentilateState2", label: "左后座椅通风"),
+            seatField(raw, "mSeatHeatingState2", label: "中排座椅加热"),
+            seatField(raw, "mSeatVentilateState2", label: "中排座椅通风"),
+            seatField(raw, "rSeatHeatingState2", label: "右后座椅加热"),
+            seatField(raw, "rSeatVentilateState2", label: "右后座椅通风"),
+        ]
+    }
+
+    private static func seatField(_ raw: [String: Any], _ key: String, label: String) -> TelemetryField {
+        enumField(
+            raw,
+            key,
+            group: "rearSeats",
+            label: label,
+            mappings: ["0": "关闭", "1": "一档", "2": "二档", "3": "三档"]
+        )
+    }
+
+    private static func enumField(
+        _ raw: [String: Any],
+        _ key: String,
+        group: String,
+        label: String,
+        mappings: [String: String],
+        fallbackToRaw: Bool = false
+    ) -> TelemetryField {
+        let rawValue = text(raw, key)
+        var value: String?
+        if let rawValue = rawValue {
+            value = mappings[rawValue] ?? (fallbackToRaw ? rawValue : nil)
+        }
+        return TelemetryField(key: key, group: group, label: label, value: value, unit: "")
+    }
+
+    private static func numericField(
+        _ raw: [String: Any],
+        _ key: String,
+        group: String,
+        label: String,
+        unit: String,
+        min: Double,
+        max: Double,
+        grouped: Bool = false
+    ) -> TelemetryField {
+        var value: String?
+        if let number = number(raw, key), number.isFinite, number >= min, number <= max {
+            value = grouped ? groupedNumber(number) : VehicleFormatting.compactNumber(number)
+        }
+        return TelemetryField(key: key, group: group, label: label, value: value, unit: unit)
+    }
+
+    private static func groupedNumber(_ value: Double) -> String {
+        if value.truncatingRemainder(dividingBy: 1) == 0 {
+            return VehicleFormatting.number(Int(value))
+        }
+        return VehicleFormatting.compactNumber(value)
+    }
+
+    private static func acPowerValue(_ raw: [String: Any]) -> String? {
+        if let current = number(raw, "acCurrent"),
+           let voltage = number(raw, "acVoltage"),
+           current.isFinite,
+           voltage.isFinite,
+           current >= 0,
+           current <= 2000,
+           voltage >= 0,
+           voltage <= 2000 {
+            let power = (current <= 0 || voltage <= 0) ? 0 : current * voltage / 1000
+            return VehicleFormatting.compactNumber(power)
+        }
+        if let power = number(raw, "acPower"), power.isFinite, power >= 0, power <= 1000 {
+            return VehicleFormatting.compactNumber(power)
+        }
+        return nil
     }
 
     private static func lockState(_ raw: [String: Any]) -> Bool? {

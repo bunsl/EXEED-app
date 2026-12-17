@@ -112,6 +112,24 @@ public struct SecurityState: Codable, Equatable, Sendable {
     public let alarmActive: Bool?
 }
 
+public struct TelemetryField: Codable, Equatable, Sendable, Identifiable {
+    public let key: String
+    public let group: String
+    public let label: String
+    public let value: String?
+    public let unit: String
+
+    public var id: String { key }
+
+    public init(key: String, group: String, label: String, value: String?, unit: String) {
+        self.key = key
+        self.group = group
+        self.label = label
+        self.value = value
+        self.unit = unit
+    }
+}
+
 public struct VehicleStatus: Codable, Equatable, Sendable {
     public let vehicleId: String
     public let provider: String
@@ -130,4 +148,6 @@ public struct VehicleStatus: Codable, Equatable, Sendable {
     public let location: LocationState
     public let security: SecurityState
     public let capabilities: [String]
+    public let reportedAt: String?
+    public let telemetry: [TelemetryField]
 }

@@ -127,6 +127,81 @@ final class CloudMapperTests: XCTestCase {
         XCTAssertNil(summary.online)
     }
 
+    func testMapsConfirmedExtendedFieldsWithoutExposingFullVin() throws {
+        let json = """
+        {
+          "time":"2026-12-06 22:23:38",
+          "vin":"LSAMPLE0000000001",
+          "odometer":"28540",
+          "gearState":"13",
+          "speedCar":"42",
+          "hVoltageState":"1",
+          "electricityCall":"0",
+          "chargingCoverState":"1",
+          "acCurrent":"16",
+          "acVoltage":"220",
+          "averageElectricity":"16.8",
+          "averageFuel":"6.4",
+          "afterChargingMileage":"186",
+          "afterChargingAverageEnergy":"15.9",
+          "afterChargingAverageSpeed":"38",
+          "afterAddOilMileage":"642",
+          "afterAddOilAverageEnergy":"6.8",
+          "afterAddOilAverageSpeed":"55",
+          "afterEnergyLowVoltageRate":"8",
+          "afterEnergyOtherRate":"5",
+          "afterEnergyThermalRate":"18",
+          "afterEnergyTravelRate":"69",
+          "lFrontTyre":"2.4",
+          "rFrontTyre":"2.4",
+          "lRearTyre":"2.4",
+          "rRearTyre":"2.3",
+          "lFrontTyreTemp":"31",
+          "rFrontTyreTemp":"32",
+          "lRearTyreTemp":"30",
+          "rRearTyreTemp":"31",
+          "lSeatHeatingState2":"0",
+          "lSeatVentilateState2":"1",
+          "mSeatHeatingState2":"2",
+          "mSeatVentilateState2":"3",
+          "rSeatHeatingState2":"1",
+          "rSeatVentilateState2":"0",
+          "vcuFuelMileage":"978",
+          "vcuElectricitymileageCltc":"210",
+          "vcuElectricitymileageWltc":"175",
+          "vcuFuelMileageCltc":"1020",
+          "vcuFuelMileageWltc":"890"
+        }
+        """
+        let raw = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any]
+        )
+        let status = CloudMapper.toStatus(
+            CloudSnapshot(raw: raw),
+            vehicleId: "vin-test",
+            updatedAt: updatedAt,
+            rawTimeZone: zone
+        )
+        let fields = Dictionary(
+            uniqueKeysWithValues: status.telemetry.map { ($0.key, $0) }
+        )
+
+        XCTAssertEqual(status.telemetry.count, 40)
+        XCTAssertEqual(status.telemetry.map { $0.key }.count, Set(status.telemetry.map { $0.key }).count)
+        XCTAssertEqual(status.reportedAt, "2026-12-06T14:23:38Z")
+        XCTAssertEqual(fields["odometer"]?.value, "28,540")
+        XCTAssertEqual(fields["gearState"]?.value, "D")
+        XCTAssertEqual(fields["hVoltageState"]?.value, "接通")
+        XCTAssertEqual(fields["chargingCoverState"]?.value, "打开")
+        XCTAssertEqual(fields["acPower"]?.value, "3.5")
+        XCTAssertEqual(fields["vcuFuelMileage"]?.value, "978")
+        XCTAssertEqual(status.telemetry.first(where: { $0.group == "range" })?.value, "978")
+        XCTAssertEqual(fields["lSeatVentilateState2"]?.value, "一档")
+        XCTAssertEqual(fields["mSeatHeatingState2"]?.value, "二档")
+        XCTAssertEqual(fields["mSeatVentilateState2"]?.value, "三档")
+        XCTAssertNil(fields["vin"])
+    }
+
     private func rawStatus() throws -> [String: Any] {
         let fixture = try XCTUnwrap(responses["tspStatus"] as? [String: Any])
         let data = try XCTUnwrap(fixture["data"] as? String)

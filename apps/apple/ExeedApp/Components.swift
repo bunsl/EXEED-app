@@ -51,7 +51,7 @@ struct ReadOnlyNotice: View {
                 .foregroundStyle(Theme.accent)
                 .padding(.top, 1)
 
-            Text("当前阶段只开放只读车况；写操作与未验证能力保持关闭。")
+            Text("当前阶段只开放只读车况；未确认字段显示为未知，写操作与未验证能力保持关闭。")
                 .font(.system(size: 11))
                 .foregroundStyle(Theme.textMuted)
                 .lineSpacing(4)

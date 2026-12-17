@@ -446,10 +446,12 @@ private struct ControlPage: View {
             windowTone = .warn
         }
         let trunk = status.doors.trunk
-        let tireUnitLabel = status.tires.unit == "kpa" ? "bar" : status.tires.unit
-        let tireUnitValue: String? = tireUnitLabel.isEmpty ? nil : tireUnitLabel
 
         return VStack(alignment: .leading, spacing: 18) {
+            PageSection("驾驶与里程", subtitle: "总里程、挡位、车速与高压状态来自已确认的只读字段。") {
+                MetricGrid(metrics: TelemetryFormat.metrics(status, groups: "drive"))
+            }
+
             PageSection("车身状态") {
                 MetricGrid(metrics: [
                     MetricSpec("门锁", value: ModuleText.lock(locked), tone: ModuleText.lockTone(locked)),
@@ -514,33 +516,14 @@ private struct ControlPage: View {
                 ])
             }
 
-            PageSection("四轮胎压") {
-                MetricGrid(metrics: [
-                    MetricSpec(
-                        "左前",
-                        value: ModuleText.tire(status.tires.fl, unit: status.tires.unit),
-                        unit: tireUnitValue,
-                        tone: ModuleText.tireTone(status.tires.fl)
-                    ),
-                    MetricSpec(
-                        "右前",
-                        value: ModuleText.tire(status.tires.fr, unit: status.tires.unit),
-                        unit: tireUnitValue,
-                        tone: ModuleText.tireTone(status.tires.fr)
-                    ),
-                    MetricSpec(
-                        "左后",
-                        value: ModuleText.tire(status.tires.rl, unit: status.tires.unit),
-                        unit: tireUnitValue,
-                        tone: ModuleText.tireTone(status.tires.rl)
-                    ),
-                    MetricSpec(
-                        "右后",
-                        value: ModuleText.tire(status.tires.rr, unit: status.tires.unit),
-                        unit: tireUnitValue,
-                        tone: ModuleText.tireTone(status.tires.rr)
-                    ),
-                ])
+            PageSection("后排与中排座椅") {
+                MetricGrid(metrics: TelemetryFormat.metrics(status, groups: "rearSeats"))
+            }
+
+            PageSection("轮胎与温度", subtitle: "bar 原字段与胎温；下方同时展示 kPa 原始胎压。") {
+                MetricGrid(
+                    metrics: TelemetryFormat.metrics(status, groups: "tireBar", "tireTemp")
+                )
                 DetailsCard(rows: [
                     DetailSpec(
                         "胎压状态",
@@ -548,6 +531,10 @@ private struct ControlPage: View {
                         tone: ModuleText.warningTone(status.tires.warning)
                     ),
                     DetailSpec("告警车轮", value: status.tires.warningWheel ?? "未知"),
+                    DetailSpec("左前 kPa", value: ModuleText.kpa(status.tires.fl)),
+                    DetailSpec("右前 kPa", value: ModuleText.kpa(status.tires.fr)),
+                    DetailSpec("左后 kPa", value: ModuleText.kpa(status.tires.rl)),
+                    DetailSpec("右后 kPa", value: ModuleText.kpa(status.tires.rr)),
                 ])
             }
 
@@ -599,6 +586,14 @@ private struct ChargingPage: View {
                         tone: status.battery.tempC == nil ? .muted : .normal
                     ),
                 ])
+            }
+
+            PageSection("续航口径", subtitle: "燃油原始续航，以及纯电 / 燃油的 CLTC、WLTC 口径。") {
+                MetricGrid(metrics: TelemetryFormat.metrics(status, groups: "range"))
+            }
+
+            PageSection("充电口与交流输入", subtitle: "充电口状态、交流电流电压与慢充功率。") {
+                MetricGrid(metrics: TelemetryFormat.metrics(status, groups: "chargingInput"))
             }
 
             PageSection("充电状态") {
@@ -738,10 +733,34 @@ private struct ReportPage: View {
                     DetailSpec("数据来源", value: status.sample ? "演示数据" : "云端只读"),
                     DetailSpec("数据更新时间", value: VehicleFormatting.relativeTime(status.updatedAt)),
                     DetailSpec(
-                        "最后上报",
+                        "车辆数据时间",
                         value: status.lastSeenAt.map { VehicleFormatting.relativeTime($0) } ?? "未提供"
                     ),
+                    DetailSpec(
+                        "最后上报时间",
+                        value: status.reportedAt.map { VehicleFormatting.relativeTime($0) } ?? "未提供"
+                    ),
+                    DetailSpec(
+                        "累计里程",
+                        value: TelemetryFormat.display(status, key: "odometer") ?? "未知"
+                    ),
                 ])
+            }
+
+            PageSection("平均能耗") {
+                MetricGrid(metrics: TelemetryFormat.metrics(status, groups: "efficiency"))
+            }
+
+            PageSection("充电后统计") {
+                MetricGrid(metrics: TelemetryFormat.metrics(status, groups: "sinceCharge"))
+            }
+
+            PageSection("加油后统计") {
+                MetricGrid(metrics: TelemetryFormat.metrics(status, groups: "sinceRefuel"))
+            }
+
+            PageSection("能量分配", subtitle: "最近一段行程的能量分配占比。") {
+                MetricGrid(metrics: TelemetryFormat.metrics(status, groups: "energyBreakdown"))
             }
 
             PageSection("数据接入进度", subtitle: "只有显示为“已接入”的项目才会在当前页面使用真实字段。") {
@@ -755,6 +774,11 @@ private struct ReportPage: View {
                         label: "车辆定位",
                         detail: "经纬度至少一个可用时开放",
                         available: capabilities.contains("location.read")
+                    ),
+                    CapabilitySpec(
+                        label: "扩展车况字段",
+                        detail: "里程、续航口径、充电输入、能耗统计、胎温与后排座椅",
+                        available: !status.telemetry.isEmpty
                     ),
                     CapabilitySpec(
                         label: "历史行程",
@@ -931,8 +955,12 @@ private struct SecurityPage: View {
                     DetailSpec("哨兵灵敏度", value: security.sentrySensitivity.map { "\($0) 级" } ?? "未知"),
                     DetailSpec("围栏半径", value: security.geofenceRadiusM.map { "\($0) m" } ?? "未知"),
                     DetailSpec(
-                        "最后在线",
+                        "车辆数据时间",
                         value: status.lastSeenAt.map { VehicleFormatting.relativeTime($0) } ?? "未提供"
+                    ),
+                    DetailSpec(
+                        "最后上报时间",
+                        value: status.reportedAt.map { VehicleFormatting.relativeTime($0) } ?? "未提供"
                     ),
                     DetailSpec("数据更新时间", value: VehicleFormatting.relativeTime(status.updatedAt)),
                 ])
@@ -1062,6 +1090,11 @@ private enum ModuleText {
         value == nil ? .muted : .normal
     }
 
+    static func kpa(_ value: Double?) -> String {
+        guard let value = value else { return "未知" }
+        return "\(VehicleFormatting.compactNumber(value)) kPa"
+    }
+
     static func sunroof(_ value: Int?) -> String {
         value.map { $0 == 0 ? "关闭" : "\($0)%" } ?? "未知"
     }
@@ -1106,5 +1139,32 @@ private enum ModuleText {
     static func alarmTone(_ value: Bool?) -> FeatureTone {
         guard let value = value else { return .muted }
         return value ? .warn : .normal
+    }
+}
+
+private enum TelemetryFormat {
+    static func metrics(_ status: VehicleStatus, groups: String...) -> [MetricSpec] {
+        status.telemetry
+            .filter { groups.contains($0.group) }
+            .map { field in
+                let unit: String? = field.unit.isEmpty ? nil : field.unit
+                let value = field.value ?? (field.unit.isEmpty ? "未知" : "--")
+                return MetricSpec(
+                    field.label,
+                    value: value,
+                    unit: unit,
+                    tone: field.value == nil ? .muted : .normal
+                )
+            }
+    }
+
+    static func display(_ status: VehicleStatus, key: String) -> String? {
+        guard let field = status.telemetry.first(where: { $0.key == key }) else {
+            return nil
+        }
+        guard let value = field.value else {
+            return field.unit.isEmpty ? "未知" : "--"
+        }
+        return field.unit.isEmpty ? value : "\(value) \(field.unit)"
     }
 }
