@@ -886,7 +886,7 @@ private fun ReportPage(status: VehicleStatus) {
 
         FeatureSection(
             title = "数据接入进度",
-            subtitle = "只有显示为“已接入”的项目才会在当前页面使用真实字段。",
+            subtitle = "EXEED-Ha 的 119 个字段均有只读展示：73 个 confirmed，46 个待确认原始值。",
         ) {
             CapabilityCard(
                 listOf(
@@ -902,12 +902,17 @@ private fun ReportPage(status: VehicleStatus) {
                     ),
                     CapabilitySpec(
                         label = "扩展车况字段",
-                        detail = "里程、续航口径、充电输入、能耗统计、胎温与后排座椅",
+                        detail = "73 个 confirmed 字段（72 个原始键映射 + VIN 尾号）",
                         available = status.telemetry.isNotEmpty(),
                     ),
                     CapabilitySpec(
+                        label = "待确认原始字段",
+                        detail = "46 个未确认字段仅展示原始值，语义与单位待验证",
+                        available = status.telemetry.any { it.group.startsWith("pending") },
+                    ),
+                    CapabilitySpec(
                         label = "历史行程",
-                        detail = "行程里程与能耗接口尚未接入",
+                        detail = "暂无历史行程接口；当前仅展示充电后、加油后统计",
                         available = false,
                     ),
                     CapabilitySpec(
@@ -928,8 +933,43 @@ private fun ReportPage(status: VehicleStatus) {
             EmptyPanel(
                 icon = Icons.Rounded.BarChart,
                 title = "历史报告尚未接入",
-                message = "当前只展示本次云端快照。行程、能耗周报、驾驶评分和分享长图等待后续接口与数据来源确认。",
+                message = "当前只展示本次云端快照与已采集统计。历史行程接口尚未接入，不生成周报、驾驶评分或智驾分析。",
             )
+        }
+
+        FeatureSection(
+            title = "待确认·车身与热管理",
+            subtitle = "仅展示云端原始值；语义与单位待确认。",
+        ) {
+            DetailsCard(telemetryDetails(status, "pendingBody"))
+        }
+
+        FeatureSection(
+            title = "待确认·充电与电池",
+            subtitle = "仅展示云端原始值；不用于充电状态判断。",
+        ) {
+            DetailsCard(telemetryDetails(status, "pendingCharging"))
+        }
+
+        FeatureSection(
+            title = "待确认·能耗与续航",
+            subtitle = "仅展示云端原始值；不替代已确认的续航与能耗字段。",
+        ) {
+            DetailsCard(telemetryDetails(status, "pendingEnergy"))
+        }
+
+        FeatureSection(
+            title = "待确认·系统",
+            subtitle = "仅展示云端原始值；语义待确认。",
+        ) {
+            DetailsCard(telemetryDetails(status, "pendingSystem"))
+        }
+
+        FeatureSection(
+            title = "待确认·安防",
+            subtitle = "仅展示云端原始值；语义待确认。",
+        ) {
+            DetailsCard(telemetryDetails(status, "pendingSecurity"))
         }
     }
 }
@@ -1251,6 +1291,17 @@ private fun telemetryDisplay(status: VehicleStatus, key: String): String? {
     val value = field.value ?: return if (field.unit.isBlank()) "未知" else "--"
     return if (field.unit.isBlank()) value else "$value ${field.unit}"
 }
+
+private fun telemetryDetails(status: VehicleStatus, vararg groups: String): List<DetailSpec> =
+    telemetryFields(status, *groups).map { field ->
+        val value = field.value ?: if (field.unit.isBlank()) "未知" else "--"
+        val display = if (field.unit.isBlank()) value else "$value ${field.unit}"
+        DetailSpec(
+            label = field.label,
+            value = display,
+            tone = if (field.value == null) ValueTone.MUTED else ValueTone.NORMAL,
+        )
+    }
 
 private fun chargingSummary(charging: Boolean?, plugged: Boolean?): String = when {
     charging == true -> "充电中"

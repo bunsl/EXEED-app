@@ -219,6 +219,57 @@ public enum CloudMapper {
             seatField(raw, "mSeatVentilateState2", label: "中排座椅通风"),
             seatField(raw, "rSeatHeatingState2", label: "右后座椅加热"),
             seatField(raw, "rSeatVentilateState2", label: "右后座椅通风"),
+
+            rawField(raw, "frontLeftWindowState", group: "pendingBody", label: "左前车窗", unit: ""),
+            rawField(raw, "frontRightWindowState", group: "pendingBody", label: "右前车窗", unit: ""),
+            rawField(raw, "backLeftWindowState", group: "pendingBody", label: "左后车窗", unit: ""),
+            rawField(raw, "backRightWindowState", group: "pendingBody", label: "右后车窗", unit: ""),
+            rawField(raw, "sunshadeOpening", group: "pendingBody", label: "遮阳帘开度", unit: "%"),
+            rawField(raw, "sunshadeMoveState", group: "pendingBody", label: "遮阳帘动作状态", unit: ""),
+            rawField(raw, "fWinHeatingState", group: "pendingBody", label: "前风挡加热", unit: ""),
+            rawField(raw, "rWinHeatingState", group: "pendingBody", label: "后风挡加热", unit: ""),
+            rawField(raw, "rearviewMirrorHeatingState", group: "pendingBody", label: "后视镜加热", unit: ""),
+            rawField(raw, "frontTrunkState", group: "pendingBody", label: "前备箱", unit: ""),
+            rawField(raw, "gloveBoxState", group: "pendingBody", label: "手套箱", unit: ""),
+            rawField(raw, "trunkLock", group: "pendingBody", label: "后备箱锁", unit: ""),
+            rawField(raw, "liftgateOperateState", group: "pendingBody", label: "尾门动作状态", unit: ""),
+            rawField(raw, "carSpoilerState", group: "pendingBody", label: "尾翼状态", unit: ""),
+            rawField(raw, "engineState", group: "pendingBody", label: "发动机", unit: ""),
+            rawField(raw, "airPur", group: "pendingBody", label: "空气净化", unit: ""),
+
+            rawField(raw, "chargingFlag", group: "pendingCharging", label: "充电状态", unit: ""),
+            rawField(raw, "chargingGun", group: "pendingCharging", label: "充电枪", unit: ""),
+            rawField(raw, "chargingGunDc", group: "pendingCharging", label: "直流充电枪", unit: ""),
+            rawField(raw, "chargingStationCurrent", group: "pendingCharging", label: "充电桩电流", unit: "A"),
+            rawField(raw, "chargingStationVoltage", group: "pendingCharging", label: "充电桩电压", unit: "V"),
+            rawField(raw, "bmsState", group: "pendingCharging", label: "电池状态", unit: ""),
+            rawField(raw, "totalVoltage", group: "pendingCharging", label: "总电压", unit: "V"),
+            rawField(raw, "totalCurrent", group: "pendingCharging", label: "总电流", unit: "A"),
+            rawField(raw, "batteryPackInsulation", group: "pendingCharging", label: "电池包绝缘电阻", unit: ""),
+
+            rawField(raw, "averageElectricityNew", group: "pendingEnergy", label: "平均电耗(原始精度)", unit: "kWh/100km"),
+            rawField(raw, "averageFuelRev", group: "pendingEnergy", label: "平均油耗(增程)", unit: "L/100km"),
+            rawField(raw, "averageFuelRevNew", group: "pendingEnergy", label: "平均油耗(增程,原始精度)", unit: "L/100km"),
+            rawField(raw, "avgEnergyLoss", group: "pendingEnergy", label: "平均能量损耗", unit: "kWh/100km"),
+            rawField(raw, "comprehensiveMileage", group: "pendingEnergy", label: "综合续航", unit: "km"),
+            rawField(raw, "comprehensiveMileageCltc", group: "pendingEnergy", label: "综合续航·CLTC", unit: "km"),
+            rawField(raw, "comprehensiveMileageWltc", group: "pendingEnergy", label: "综合续航·WLTC", unit: "km"),
+            rawField(raw, "oilOdometer", group: "pendingEnergy", label: "燃油里程", unit: "km"),
+            rawField(raw, "electricitymileage", group: "pendingEnergy", label: "纯电续航(旧口径)", unit: "km"),
+            rawField(raw, "electricitymileageCltc", group: "pendingEnergy", label: "纯电续航·CLTC(旧口径)", unit: "km"),
+            rawField(raw, "electricitymileageWltc", group: "pendingEnergy", label: "纯电续航·WLTC(旧口径)", unit: "km"),
+            rawField(raw, "fuelMileage", group: "pendingEnergy", label: "燃油续航(旧口径)", unit: "km"),
+            rawField(raw, "fuelMileageCltc", group: "pendingEnergy", label: "燃油续航·CLTC(旧口径)", unit: "km"),
+            rawField(raw, "fuelMileageWltc", group: "pendingEnergy", label: "燃油续航·WLTC(旧口径)", unit: "km"),
+
+            rawField(raw, "carExecuteTime", group: "pendingSystem", label: "指令执行时间", unit: ""),
+            rawField(raw, "carReadyId", group: "pendingSystem", label: "车辆就绪ID", unit: ""),
+            rawField(raw, "carReadyStatus", group: "pendingSystem", label: "车辆就绪状态", unit: ""),
+            rawField(raw, "conditionTypeFlag", group: "pendingSystem", label: "车况类型标记", unit: ""),
+            rawField(raw, "powerOnCountingStatus", group: "pendingSystem", label: "上电计时状态", unit: ""),
+
+            rawField(raw, "carAntiTheftState", group: "pendingSecurity", label: "防盗状态", unit: ""),
+            rawField(raw, "sentinelMode", group: "pendingSecurity", label: "哨兵模式", unit: ""),
         ]
     }
 
@@ -263,6 +314,16 @@ public enum CloudMapper {
             value = grouped ? groupedNumber(number) : VehicleFormatting.compactNumber(number)
         }
         return TelemetryField(key: key, group: group, label: label, value: value, unit: unit)
+    }
+
+    private static func rawField(
+        _ raw: [String: Any],
+        _ key: String,
+        group: String,
+        label: String,
+        unit: String
+    ) -> TelemetryField {
+        TelemetryField(key: key, group: group, label: label, value: text(raw, key), unit: unit)
     }
 
     private static func groupedNumber(_ value: Double) -> String {

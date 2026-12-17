@@ -177,7 +177,7 @@ class CloudMapperTest {
         val status = mapped(raw)
         val fields = status.telemetry.associateBy { it.key }
 
-        assertEquals(40, status.telemetry.size)
+        assertEquals(86, status.telemetry.size)
         assertEquals("2026-12-06T14:23:38Z", status.reportedAt)
         assertEquals("28,540", fields.getValue("odometer").value)
         assertEquals("D", fields.getValue("gearState").value)
@@ -186,11 +186,42 @@ class CloudMapperTest {
         assertEquals("3.5", fields.getValue("acPower").value)
         assertEquals("978", fields.getValue("vcuFuelMileage").value)
         assertEquals("978", status.telemetry.first { it.group == "range" }.value)
-        assertEquals(40, status.telemetry.map { it.key }.distinct().size)
+        assertEquals(86, status.telemetry.map { it.key }.distinct().size)
         assertEquals("一档", fields.getValue("lSeatVentilateState2").value)
         assertEquals("二档", fields.getValue("mSeatHeatingState2").value)
         assertEquals("三档", fields.getValue("mSeatVentilateState2").value)
         assertFalse(fields.containsKey("vin"))
+    }
+
+    @Test
+    fun mapsUnconfirmedFieldsAsRawPendingValues() {
+        val raw = JSONObject(
+            """
+            {
+              "frontLeftWindowState":"1",
+              "chargingFlag":"3",
+              "totalVoltage":"398.4",
+              "comprehensiveMileage":"1200",
+              "carReadyStatus":"2",
+              "sentinelMode":"1",
+              "vin":"LSAMPLE0000000001"
+            }
+            """,
+        )
+
+        val status = mapped(raw)
+        val fields = status.telemetry.associateBy { it.key }
+        val pending = status.telemetry.filter { it.group.startsWith("pending") }
+
+        assertEquals(86, status.telemetry.size)
+        assertEquals(46, pending.size)
+        assertEquals("1", fields.getValue("frontLeftWindowState").value)
+        assertEquals("3", fields.getValue("chargingFlag").value)
+        assertEquals("398.4", fields.getValue("totalVoltage").value)
+        assertEquals("1200", fields.getValue("comprehensiveMileage").value)
+        assertEquals("2", fields.getValue("carReadyStatus").value)
+        assertEquals("1", fields.getValue("sentinelMode").value)
+        assertEquals(5, pending.map { it.group }.distinct().size)
     }
 
     private fun mapped(raw: JSONObject) = CloudMapper.toStatus(

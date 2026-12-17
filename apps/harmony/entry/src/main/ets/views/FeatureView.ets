@@ -366,6 +366,23 @@ function telemetryDisplay(status: VehicleStatus, key: string): string {
   return '未知';
 }
 
+function telemetryDetails(status: VehicleStatus, groups: string[]): DetailSpec[] {
+  const rows: DetailSpec[] = [];
+  for (let i = 0; i < status.telemetry.length; i++) {
+    const field: TelemetryField = status.telemetry[i];
+    if (groups.indexOf(field.group) < 0) {
+      continue;
+    }
+    const value: string = field.value !== undefined
+      ? field.value
+      : (field.unit.length > 0 ? '--' : '未知');
+    const display: string = field.unit.length > 0 ? `${value} ${field.unit}` : value;
+    const tone: ValueTone = field.value !== undefined ? ValueTone.NORMAL : ValueTone.MUTED;
+    rows.push(new DetailSpec(field.label, display, tone));
+  }
+  return rows;
+}
+
 @Component
 export struct FeatureView {
   @StorageProp('themePalette') palette: ThemePalette = DARK_THEME;
@@ -1044,13 +1061,16 @@ export struct FeatureView {
       .alignItems(HorizontalAlign.Start)
 
       Column({ space: 9 }) {
-        this.sectionTitle('数据接入进度', '只有显示为“已接入”的项目才会在当前页面使用真实字段。')
+        this.sectionTitle('数据接入进度',
+          'EXEED-Ha 的 119 个字段均有只读展示：73 个 confirmed，46 个待确认原始值。')
         this.capabilityCard([
           new CapabilitySpec('实时车况', '电池、门锁、空调、胎压等只读字段', this.hasCapability('status.read')),
           new CapabilitySpec('车辆定位', '经纬度至少一个可用时开放', this.hasCapability('location.read')),
-          new CapabilitySpec('扩展车况字段', '里程、续航口径、充电输入、能耗统计、胎温与后排座椅',
+          new CapabilitySpec('扩展车况字段', '73 个 confirmed 字段（72 个原始键映射 + VIN 尾号）',
             this.status.telemetry.length > 0),
-          new CapabilitySpec('历史行程', '行程里程与能耗接口尚未接入', false),
+          new CapabilitySpec('待确认原始字段', '46 个未确认字段仅展示原始值，语义与单位待验证',
+            this.status.telemetry.some((field: TelemetryField) => field.group.startsWith('pending'))),
+          new CapabilitySpec('历史行程', '暂无历史行程接口；当前仅展示充电后、加油后统计', false),
           new CapabilitySpec('驾驶行为评分', '缺少事件级数据，不生成评分', false),
           new CapabilitySpec('智驾介入分析', 'ADAS 数据需要额外协议验证', false)
         ])
@@ -1063,8 +1083,43 @@ export struct FeatureView {
         this.emptyPanel(
           $r('sys.symbol.reports'),
           '历史报告尚未接入',
-          '当前只展示本次云端快照。行程、能耗周报、驾驶评分和分享长图等待后续接口与数据来源确认。'
+          '当前只展示本次云端快照与已采集统计。历史行程接口尚未接入，不生成周报、驾驶评分或智驾分析。'
         )
+      }
+      .width('100%')
+      .alignItems(HorizontalAlign.Start)
+
+      Column({ space: 9 }) {
+        this.sectionTitle('待确认·车身与热管理', '仅展示云端原始值；语义与单位待确认。')
+        this.detailsCard(telemetryDetails(this.status, ['pendingBody']))
+      }
+      .width('100%')
+      .alignItems(HorizontalAlign.Start)
+
+      Column({ space: 9 }) {
+        this.sectionTitle('待确认·充电与电池', '仅展示云端原始值；不用于充电状态判断。')
+        this.detailsCard(telemetryDetails(this.status, ['pendingCharging']))
+      }
+      .width('100%')
+      .alignItems(HorizontalAlign.Start)
+
+      Column({ space: 9 }) {
+        this.sectionTitle('待确认·能耗与续航', '仅展示云端原始值；不替代已确认的续航与能耗字段。')
+        this.detailsCard(telemetryDetails(this.status, ['pendingEnergy']))
+      }
+      .width('100%')
+      .alignItems(HorizontalAlign.Start)
+
+      Column({ space: 9 }) {
+        this.sectionTitle('待确认·系统', '仅展示云端原始值；语义待确认。')
+        this.detailsCard(telemetryDetails(this.status, ['pendingSystem']))
+      }
+      .width('100%')
+      .alignItems(HorizontalAlign.Start)
+
+      Column({ space: 9 }) {
+        this.sectionTitle('待确认·安防', '仅展示云端原始值；语义待确认。')
+        this.detailsCard(telemetryDetails(this.status, ['pendingSecurity']))
       }
       .width('100%')
       .alignItems(HorizontalAlign.Start)

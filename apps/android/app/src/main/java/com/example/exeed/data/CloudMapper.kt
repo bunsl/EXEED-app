@@ -281,6 +281,57 @@ object CloudMapper {
         seatField(raw, "mSeatVentilateState2", "中排座椅通风"),
         seatField(raw, "rSeatHeatingState2", "右后座椅加热"),
         seatField(raw, "rSeatVentilateState2", "右后座椅通风"),
+
+        rawField(raw, "frontLeftWindowState", "pendingBody", "左前车窗", ""),
+        rawField(raw, "frontRightWindowState", "pendingBody", "右前车窗", ""),
+        rawField(raw, "backLeftWindowState", "pendingBody", "左后车窗", ""),
+        rawField(raw, "backRightWindowState", "pendingBody", "右后车窗", ""),
+        rawField(raw, "sunshadeOpening", "pendingBody", "遮阳帘开度", "%"),
+        rawField(raw, "sunshadeMoveState", "pendingBody", "遮阳帘动作状态", ""),
+        rawField(raw, "fWinHeatingState", "pendingBody", "前风挡加热", ""),
+        rawField(raw, "rWinHeatingState", "pendingBody", "后风挡加热", ""),
+        rawField(raw, "rearviewMirrorHeatingState", "pendingBody", "后视镜加热", ""),
+        rawField(raw, "frontTrunkState", "pendingBody", "前备箱", ""),
+        rawField(raw, "gloveBoxState", "pendingBody", "手套箱", ""),
+        rawField(raw, "trunkLock", "pendingBody", "后备箱锁", ""),
+        rawField(raw, "liftgateOperateState", "pendingBody", "尾门动作状态", ""),
+        rawField(raw, "carSpoilerState", "pendingBody", "尾翼状态", ""),
+        rawField(raw, "engineState", "pendingBody", "发动机", ""),
+        rawField(raw, "airPur", "pendingBody", "空气净化", ""),
+
+        rawField(raw, "chargingFlag", "pendingCharging", "充电状态", ""),
+        rawField(raw, "chargingGun", "pendingCharging", "充电枪", ""),
+        rawField(raw, "chargingGunDc", "pendingCharging", "直流充电枪", ""),
+        rawField(raw, "chargingStationCurrent", "pendingCharging", "充电桩电流", "A"),
+        rawField(raw, "chargingStationVoltage", "pendingCharging", "充电桩电压", "V"),
+        rawField(raw, "bmsState", "pendingCharging", "电池状态", ""),
+        rawField(raw, "totalVoltage", "pendingCharging", "总电压", "V"),
+        rawField(raw, "totalCurrent", "pendingCharging", "总电流", "A"),
+        rawField(raw, "batteryPackInsulation", "pendingCharging", "电池包绝缘电阻", ""),
+
+        rawField(raw, "averageElectricityNew", "pendingEnergy", "平均电耗(原始精度)", "kWh/100km"),
+        rawField(raw, "averageFuelRev", "pendingEnergy", "平均油耗(增程)", "L/100km"),
+        rawField(raw, "averageFuelRevNew", "pendingEnergy", "平均油耗(增程,原始精度)", "L/100km"),
+        rawField(raw, "avgEnergyLoss", "pendingEnergy", "平均能量损耗", "kWh/100km"),
+        rawField(raw, "comprehensiveMileage", "pendingEnergy", "综合续航", "km"),
+        rawField(raw, "comprehensiveMileageCltc", "pendingEnergy", "综合续航·CLTC", "km"),
+        rawField(raw, "comprehensiveMileageWltc", "pendingEnergy", "综合续航·WLTC", "km"),
+        rawField(raw, "oilOdometer", "pendingEnergy", "燃油里程", "km"),
+        rawField(raw, "electricitymileage", "pendingEnergy", "纯电续航(旧口径)", "km"),
+        rawField(raw, "electricitymileageCltc", "pendingEnergy", "纯电续航·CLTC(旧口径)", "km"),
+        rawField(raw, "electricitymileageWltc", "pendingEnergy", "纯电续航·WLTC(旧口径)", "km"),
+        rawField(raw, "fuelMileage", "pendingEnergy", "燃油续航(旧口径)", "km"),
+        rawField(raw, "fuelMileageCltc", "pendingEnergy", "燃油续航·CLTC(旧口径)", "km"),
+        rawField(raw, "fuelMileageWltc", "pendingEnergy", "燃油续航·WLTC(旧口径)", "km"),
+
+        rawField(raw, "carExecuteTime", "pendingSystem", "指令执行时间", ""),
+        rawField(raw, "carReadyId", "pendingSystem", "车辆就绪ID", ""),
+        rawField(raw, "carReadyStatus", "pendingSystem", "车辆就绪状态", ""),
+        rawField(raw, "conditionTypeFlag", "pendingSystem", "车况类型标记", ""),
+        rawField(raw, "powerOnCountingStatus", "pendingSystem", "上电计时状态", ""),
+
+        rawField(raw, "carAntiTheftState", "pendingSecurity", "防盗状态", ""),
+        rawField(raw, "sentinelMode", "pendingSecurity", "哨兵模式", ""),
     )
 
     private fun seatField(raw: JSONObject, key: String, label: String): TelemetryField = enumField(
@@ -327,6 +378,20 @@ object CloudMapper {
         }
         return TelemetryField(key = key, group = group, label = label, value = textValue, unit = unit)
     }
+
+    private fun rawField(
+        raw: JSONObject,
+        key: String,
+        group: String,
+        label: String,
+        unit: String,
+    ): TelemetryField = TelemetryField(
+        key = key,
+        group = group,
+        label = label,
+        value = text(raw, key),
+        unit = unit,
+    )
 
     private fun groupedNumber(value: Double): String =
         if (value % 1.0 == 0.0) formatNumber(value.toInt()) else compactNumber(value)

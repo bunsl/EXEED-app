@@ -231,7 +231,58 @@ export class CloudMapper {
       CloudMapper.seatField(raw, 'mSeatHeatingState2', '中排座椅加热'),
       CloudMapper.seatField(raw, 'mSeatVentilateState2', '中排座椅通风'),
       CloudMapper.seatField(raw, 'rSeatHeatingState2', '右后座椅加热'),
-      CloudMapper.seatField(raw, 'rSeatVentilateState2', '右后座椅通风')
+      CloudMapper.seatField(raw, 'rSeatVentilateState2', '右后座椅通风'),
+
+      CloudMapper.rawField(raw, 'frontLeftWindowState', 'pendingBody', '左前车窗', ''),
+      CloudMapper.rawField(raw, 'frontRightWindowState', 'pendingBody', '右前车窗', ''),
+      CloudMapper.rawField(raw, 'backLeftWindowState', 'pendingBody', '左后车窗', ''),
+      CloudMapper.rawField(raw, 'backRightWindowState', 'pendingBody', '右后车窗', ''),
+      CloudMapper.rawField(raw, 'sunshadeOpening', 'pendingBody', '遮阳帘开度', '%'),
+      CloudMapper.rawField(raw, 'sunshadeMoveState', 'pendingBody', '遮阳帘动作状态', ''),
+      CloudMapper.rawField(raw, 'fWinHeatingState', 'pendingBody', '前风挡加热', ''),
+      CloudMapper.rawField(raw, 'rWinHeatingState', 'pendingBody', '后风挡加热', ''),
+      CloudMapper.rawField(raw, 'rearviewMirrorHeatingState', 'pendingBody', '后视镜加热', ''),
+      CloudMapper.rawField(raw, 'frontTrunkState', 'pendingBody', '前备箱', ''),
+      CloudMapper.rawField(raw, 'gloveBoxState', 'pendingBody', '手套箱', ''),
+      CloudMapper.rawField(raw, 'trunkLock', 'pendingBody', '后备箱锁', ''),
+      CloudMapper.rawField(raw, 'liftgateOperateState', 'pendingBody', '尾门动作状态', ''),
+      CloudMapper.rawField(raw, 'carSpoilerState', 'pendingBody', '尾翼状态', ''),
+      CloudMapper.rawField(raw, 'engineState', 'pendingBody', '发动机', ''),
+      CloudMapper.rawField(raw, 'airPur', 'pendingBody', '空气净化', ''),
+
+      CloudMapper.rawField(raw, 'chargingFlag', 'pendingCharging', '充电状态', ''),
+      CloudMapper.rawField(raw, 'chargingGun', 'pendingCharging', '充电枪', ''),
+      CloudMapper.rawField(raw, 'chargingGunDc', 'pendingCharging', '直流充电枪', ''),
+      CloudMapper.rawField(raw, 'chargingStationCurrent', 'pendingCharging', '充电桩电流', 'A'),
+      CloudMapper.rawField(raw, 'chargingStationVoltage', 'pendingCharging', '充电桩电压', 'V'),
+      CloudMapper.rawField(raw, 'bmsState', 'pendingCharging', '电池状态', ''),
+      CloudMapper.rawField(raw, 'totalVoltage', 'pendingCharging', '总电压', 'V'),
+      CloudMapper.rawField(raw, 'totalCurrent', 'pendingCharging', '总电流', 'A'),
+      CloudMapper.rawField(raw, 'batteryPackInsulation', 'pendingCharging', '电池包绝缘电阻', ''),
+
+      CloudMapper.rawField(raw, 'averageElectricityNew', 'pendingEnergy', '平均电耗(原始精度)', 'kWh/100km'),
+      CloudMapper.rawField(raw, 'averageFuelRev', 'pendingEnergy', '平均油耗(增程)', 'L/100km'),
+      CloudMapper.rawField(raw, 'averageFuelRevNew', 'pendingEnergy', '平均油耗(增程,原始精度)', 'L/100km'),
+      CloudMapper.rawField(raw, 'avgEnergyLoss', 'pendingEnergy', '平均能量损耗', 'kWh/100km'),
+      CloudMapper.rawField(raw, 'comprehensiveMileage', 'pendingEnergy', '综合续航', 'km'),
+      CloudMapper.rawField(raw, 'comprehensiveMileageCltc', 'pendingEnergy', '综合续航·CLTC', 'km'),
+      CloudMapper.rawField(raw, 'comprehensiveMileageWltc', 'pendingEnergy', '综合续航·WLTC', 'km'),
+      CloudMapper.rawField(raw, 'oilOdometer', 'pendingEnergy', '燃油里程', 'km'),
+      CloudMapper.rawField(raw, 'electricitymileage', 'pendingEnergy', '纯电续航(旧口径)', 'km'),
+      CloudMapper.rawField(raw, 'electricitymileageCltc', 'pendingEnergy', '纯电续航·CLTC(旧口径)', 'km'),
+      CloudMapper.rawField(raw, 'electricitymileageWltc', 'pendingEnergy', '纯电续航·WLTC(旧口径)', 'km'),
+      CloudMapper.rawField(raw, 'fuelMileage', 'pendingEnergy', '燃油续航(旧口径)', 'km'),
+      CloudMapper.rawField(raw, 'fuelMileageCltc', 'pendingEnergy', '燃油续航·CLTC(旧口径)', 'km'),
+      CloudMapper.rawField(raw, 'fuelMileageWltc', 'pendingEnergy', '燃油续航·WLTC(旧口径)', 'km'),
+
+      CloudMapper.rawField(raw, 'carExecuteTime', 'pendingSystem', '指令执行时间', ''),
+      CloudMapper.rawField(raw, 'carReadyId', 'pendingSystem', '车辆就绪ID', ''),
+      CloudMapper.rawField(raw, 'carReadyStatus', 'pendingSystem', '车辆就绪状态', ''),
+      CloudMapper.rawField(raw, 'conditionTypeFlag', 'pendingSystem', '车况类型标记', ''),
+      CloudMapper.rawField(raw, 'powerOnCountingStatus', 'pendingSystem', '上电计时状态', ''),
+
+      CloudMapper.rawField(raw, 'carAntiTheftState', 'pendingSecurity', '防盗状态', ''),
+      CloudMapper.rawField(raw, 'sentinelMode', 'pendingSecurity', '哨兵模式', '')
     ];
   }
 
@@ -280,6 +331,22 @@ export class CloudMapper {
       formatted = grouped ? CloudMapper.groupedNumber(value) : compactNumber(value);
     }
     return { key: key, group: group, label: label, value: formatted, unit: unit };
+  }
+
+  private static rawField(
+    raw: JsonObject,
+    key: string,
+    group: string,
+    label: string,
+    unit: string
+  ): TelemetryField {
+    return {
+      key: key,
+      group: group,
+      label: label,
+      value: CloudMapper.text(raw, key),
+      unit: unit
+    };
   }
 
   private static groupedNumber(value: number): string {

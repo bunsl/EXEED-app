@@ -186,7 +186,7 @@ final class CloudMapperTests: XCTestCase {
             uniqueKeysWithValues: status.telemetry.map { ($0.key, $0) }
         )
 
-        XCTAssertEqual(status.telemetry.count, 40)
+        XCTAssertEqual(status.telemetry.count, 86)
         XCTAssertEqual(status.telemetry.map { $0.key }.count, Set(status.telemetry.map { $0.key }).count)
         XCTAssertEqual(status.reportedAt, "2026-12-06T14:23:38Z")
         XCTAssertEqual(fields["odometer"]?.value, "28,540")
@@ -200,6 +200,43 @@ final class CloudMapperTests: XCTestCase {
         XCTAssertEqual(fields["mSeatHeatingState2"]?.value, "二档")
         XCTAssertEqual(fields["mSeatVentilateState2"]?.value, "三档")
         XCTAssertNil(fields["vin"])
+    }
+
+    func testMapsUnconfirmedFieldsAsRawPendingValues() throws {
+        let json = """
+        {
+          "frontLeftWindowState":"1",
+          "chargingFlag":"3",
+          "totalVoltage":"398.4",
+          "comprehensiveMileage":"1200",
+          "carReadyStatus":"2",
+          "sentinelMode":"1",
+          "vin":"LSAMPLE0000000001"
+        }
+        """
+        let raw = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: Any]
+        )
+        let status = CloudMapper.toStatus(
+            CloudSnapshot(raw: raw),
+            vehicleId: "vin-test",
+            updatedAt: updatedAt,
+            rawTimeZone: zone
+        )
+        let fields = Dictionary(
+            uniqueKeysWithValues: status.telemetry.map { ($0.key, $0) }
+        )
+        let pending = status.telemetry.filter { $0.group.hasPrefix("pending") }
+
+        XCTAssertEqual(status.telemetry.count, 86)
+        XCTAssertEqual(pending.count, 46)
+        XCTAssertEqual(Set(pending.map { $0.group }).count, 5)
+        XCTAssertEqual(fields["frontLeftWindowState"]?.value, "1")
+        XCTAssertEqual(fields["chargingFlag"]?.value, "3")
+        XCTAssertEqual(fields["totalVoltage"]?.value, "398.4")
+        XCTAssertEqual(fields["comprehensiveMileage"]?.value, "1200")
+        XCTAssertEqual(fields["carReadyStatus"]?.value, "2")
+        XCTAssertEqual(fields["sentinelMode"]?.value, "1")
     }
 
     private func rawStatus() throws -> [String: Any] {

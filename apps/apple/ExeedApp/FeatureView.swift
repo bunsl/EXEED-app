@@ -763,7 +763,7 @@ private struct ReportPage: View {
                 MetricGrid(metrics: TelemetryFormat.metrics(status, groups: "energyBreakdown"))
             }
 
-            PageSection("数据接入进度", subtitle: "只有显示为“已接入”的项目才会在当前页面使用真实字段。") {
+            PageSection("数据接入进度", subtitle: "EXEED-Ha 的 119 个字段均有只读展示：73 个 confirmed，46 个待确认原始值。") {
                 CapabilityCard(items: [
                     CapabilitySpec(
                         label: "实时车况",
@@ -777,12 +777,17 @@ private struct ReportPage: View {
                     ),
                     CapabilitySpec(
                         label: "扩展车况字段",
-                        detail: "里程、续航口径、充电输入、能耗统计、胎温与后排座椅",
+                        detail: "73 个 confirmed 字段（72 个原始键映射 + VIN 尾号）",
                         available: !status.telemetry.isEmpty
                     ),
                     CapabilitySpec(
+                        label: "待确认原始字段",
+                        detail: "46 个未确认字段仅展示原始值，语义与单位待验证",
+                        available: status.telemetry.contains { $0.group.hasPrefix("pending") }
+                    ),
+                    CapabilitySpec(
                         label: "历史行程",
-                        detail: "行程里程与能耗接口尚未接入",
+                        detail: "暂无历史行程接口；当前仅展示充电后、加油后统计",
                         available: false
                     ),
                     CapabilitySpec(
@@ -802,8 +807,28 @@ private struct ReportPage: View {
                 EmptyPanel(
                     iconName: "chart.bar.fill",
                     title: "历史报告尚未接入",
-                    message: "当前只展示本次云端快照。行程、能耗周报、驾驶评分和分享长图等待后续接口与数据来源确认。"
+                    message: "当前只展示本次云端快照与已采集统计。历史行程接口尚未接入，不生成周报、驾驶评分或智驾分析。"
                 )
+            }
+
+            PageSection("待确认·车身与热管理", subtitle: "仅展示云端原始值；语义与单位待确认。") {
+                DetailsCard(rows: TelemetryFormat.details(status, groups: "pendingBody"))
+            }
+
+            PageSection("待确认·充电与电池", subtitle: "仅展示云端原始值；不用于充电状态判断。") {
+                DetailsCard(rows: TelemetryFormat.details(status, groups: "pendingCharging"))
+            }
+
+            PageSection("待确认·能耗与续航", subtitle: "仅展示云端原始值；不替代已确认的续航与能耗字段。") {
+                DetailsCard(rows: TelemetryFormat.details(status, groups: "pendingEnergy"))
+            }
+
+            PageSection("待确认·系统", subtitle: "仅展示云端原始值；语义待确认。") {
+                DetailsCard(rows: TelemetryFormat.details(status, groups: "pendingSystem"))
+            }
+
+            PageSection("待确认·安防", subtitle: "仅展示云端原始值；语义待确认。") {
+                DetailsCard(rows: TelemetryFormat.details(status, groups: "pendingSecurity"))
             }
         }
     }
@@ -1166,5 +1191,19 @@ private enum TelemetryFormat {
             return field.unit.isEmpty ? "未知" : "--"
         }
         return field.unit.isEmpty ? value : "\(value) \(field.unit)"
+    }
+
+    static func details(_ status: VehicleStatus, groups: String...) -> [DetailSpec] {
+        status.telemetry
+            .filter { groups.contains($0.group) }
+            .map { field in
+                let value = field.value ?? (field.unit.isEmpty ? "未知" : "--")
+                let display = field.unit.isEmpty ? value : "\(value) \(field.unit)"
+                return DetailSpec(
+                    field.label,
+                    value: display,
+                    tone: field.value == nil ? .muted : .normal
+                )
+            }
     }
 }
