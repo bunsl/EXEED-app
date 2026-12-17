@@ -51,7 +51,7 @@ struct ReadOnlyNotice: View {
                 .foregroundStyle(Theme.accent)
                 .padding(.top, 1)
 
-            Text("当前阶段只接通只读演示数据。写操作与未验证能力不会出现在可用入口里。")
+            Text("当前阶段只开放只读车况；写操作与未验证能力保持关闭。")
                 .font(.system(size: 11))
                 .foregroundStyle(Theme.textMuted)
                 .lineSpacing(4)
@@ -62,6 +62,20 @@ struct ReadOnlyNotice: View {
         .padding(12)
         .background(Theme.noticeBg, in: shape)
         .overlay(shape.stroke(Theme.accent.opacity(0.18), lineWidth: 1))
+    }
+}
+
+struct SourcePill: View {
+    let status: VehicleStatus
+
+    var body: some View {
+        Text(status.sample ? "演示数据 · 未连接云端" : "云端数据 · 只读")
+            .font(.system(size: 10.5))
+            .foregroundStyle(Theme.accent)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 4)
+            .background(Theme.accentSoft, in: Capsule())
+            .overlay(Capsule().stroke(Theme.accent.opacity(0.24), lineWidth: 1))
     }
 }
 

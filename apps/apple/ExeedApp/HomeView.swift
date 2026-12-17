@@ -66,20 +66,6 @@ struct HomeView: View {
     }
 }
 
-private struct SourcePill: View {
-    let status: VehicleStatus
-
-    var body: some View {
-        Text(status.sample ? "演示数据 · 云端只读接入见 v0.2" : "云端数据 · 只读")
-            .font(.system(size: 10.5))
-            .foregroundStyle(Theme.accent)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 4)
-            .background(Theme.accentSoft, in: Capsule())
-            .overlay(Capsule().stroke(Theme.accent.opacity(0.24), lineWidth: 1))
-    }
-}
-
 private struct HeroCard: View {
     let status: VehicleStatus
     let windowsText: String
