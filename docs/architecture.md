@@ -62,15 +62,15 @@ flowchart TB
 
 | 平台 | 工程位置 | UI | 核心层 | 数据来源 | 当前验证 |
 | --- | --- | --- | --- | --- | --- |
-| Apple | `apps/apple` | SwiftUI App 目标 `ExeedApp` | `ExeedCore` framework | `MockVehicleProvider` | 源码与 XcodeGen 配置完成；本机未执行 Xcode 构建 |
-| Android | `apps/android` | Jetpack Compose 单 Activity | `model/` + `data/` 包 | `MockVehicleProvider` | debug APK 与单元测试通过；模拟器运行验证 |
-| HarmonyOS | `apps/harmony` | ArkUI 页面 `pages/Index` | `model/` + `data/` 目录 | `MockVehicleProvider` 与演示常量 | debug HAP 构建通过；未做模拟器 / 真机运行验证 |
+| Apple | `apps/apple` | SwiftUI App 目标 `ExeedApp` | `ExeedCore` framework | `MockVehicleProvider` / 云端只读 Provider | GitHub Actions：XcodeGen、模拟器 XCTest 与 unsigned IPA 通过 |
+| Android | `apps/android` | Jetpack Compose 单 Activity | `model/` + `data/` 包 | `MockVehicleProvider` / 云端只读 Provider | debug APK 与 32 项单元测试通过；模拟器运行验证 |
+| HarmonyOS | `apps/harmony` | ArkUI 页面 `pages/Index` | `model/` + `data/` 目录 | `MockVehicleProvider` 与演示常量 / 云端只读 Provider | debug HAP 构建通过；未做模拟器 / 真机运行验证 |
 
 三端都只有一个一级入口与六个底部 Tab：
 
 `首页` · `控车` · `充电` · `报告` · `钥匙` · `安防`
 
-首页读取演示车辆状态并渲染概览；其余五个 Tab 是带里程碑标签的功能预览页，不含可点击的假车控。
+首页与其余五个 Tab 读取同一份 `VehicleStatus` / `VehicleSummary`。首页渲染车辆概览；控车、充电、报告、钥匙、安防渲染当前只读字段、缺失值和接入进度，写操作以门禁说明标注。
 
 ### 3.2 Provider 契约
 
@@ -127,7 +127,9 @@ export interface VehicleProvider {
 - 车辆线稿与应用图标是本项目自有资产，源文件在 `design/`；各端使用同一份 PNG。
 - Apple 使用 SF Symbols，Android 使用 Material Icons，HarmonyOS 使用系统 `SymbolGlyph`。
 - v0.1 只实现深色主题；v0.2 已补齐深色 / 白天 / 自动三套主题，三端使用相同令牌与“电量 × 时段”规则，实测对比度见 [themes.md](themes.md)。
-- 三端都显示“演示数据”提示与“只读”说明；未启用模块用里程碑标签和计划列表表达。
+- 三端都显示数据源标签（“演示数据 · 未连接云端”或“云端数据 · 只读”）与页面尾部只读说明。
+- 除首页外的控车、充电、报告、钥匙、安防五个模块直接读取当前 `VehicleStatus` / `VehicleSummary`：使用分组指标卡、详情行、电量进度条、能力接入进度与空状态；缺失字段显示“未知 / -- / 状态未知”，未接入能力不生成模拟数据。
+- 写操作入口在页面内以门禁说明标注；不出现可点击的假开关。三端保持同一信息结构，平台图标与系统符号按各自规范实现。
 
 ### 3.5 平台工程约定
 
@@ -147,7 +149,7 @@ export interface VehicleProvider {
 
 三端各自实现同一套只读流程，语义保持一致：
 
-> 当前进展：三端已实现 eApp / TSP 签名、token 规范化、本机凭据导入与系统安全存储、只读客户端、确认字段的规范映射、原生 HTTP transport 与只读云端 Provider，并在 UI 中接入“演示数据 / 云端只读”切换、加载/错误状态、手动刷新、默认开启且可关闭的 60 秒自动刷新和三套主题。协议参数和 token 齐全时才会发起云端请求。后台刷新与真实账号联调尚未验证。
+> 当前进展：三端已实现 eApp / TSP 签名、token 规范化、本机凭据导入与系统安全存储、只读客户端、确认字段的规范映射、原生 HTTP transport 与只读云端 Provider，并在 UI 中接入“演示数据 / 云端只读”切换、加载/错误状态、手动刷新、默认开启且可关闭的 60 秒自动刷新和三套主题；除首页外的五个模块已补为只读模块数据页。协议参数和 token 齐全时才会发起云端请求。Android 本地模拟器已用个人账号完成一次云端只读取数；后台刷新与 Apple / HarmonyOS 的真实账号运行态仍待验证。
 
 1. **导入 eApp token。** 在 App 的受保护设置流程中粘贴 eApp token；客户端校验格式后保存。参考实现尚无闭环的星途短信登录入口，所以 v0.2 不假设可以自动登录。
 2. **获取车辆。** 按 eApp 签名规则调用车辆列表接口；在本地维护 `vehicleId ↔ VIN` 映射，对外只展示脱敏信息。
@@ -232,13 +234,14 @@ export interface VehicleProvider {
 
 | 失败模式 / 验证项 | 现状 / 计划 |
 | --- | --- |
-| Android 构建与测试 | 已通过：`assembleDebug`、32 项 `testDebugUnitTest`；模拟器验证首页、功能页、凭据存储、数据源切换、云端错误态、主题切换/持久化与自动刷新开关 |
-| HarmonyOS 构建 | 已通过：debug `assembleHap`，生成未签名 HAP；尚未运行到模拟器 / 真机 |
-| Apple 构建 | GitHub Actions `macos-15` runner 已通过 XcodeGen、模拟器 XCTest 与 unsigned archive/IPA 构建；Windows 本地未直接运行 Xcode |
+| Android 构建与测试 | 已通过：`assembleDebug`、32 项 `testDebugUnitTest`；模拟器验证首页、五个只读模块页、凭据存储、数据源切换、云端错误态、主题切换/持久化与自动刷新开关 |
+| HarmonyOS 构建 | 已通过：debug `assembleHap`，生成未签名 HAP；五个只读模块页通过 ArkTS 编译与 HAP 打包；尚未运行到模拟器 / 真机 |
+| Apple 构建 | GitHub Actions `macos-15` runner 已通过 XcodeGen、模拟器 XCTest 与 unsigned archive/IPA 构建；五个只读模块页的重构已在 run 49962492403 通过；Windows 本地未直接运行 Xcode |
+| 只读模块页面 | 三端已把五个非首页 Tab 改为当前模型的只读数据页；Android 模拟器逐页验证，Apple GitHub Actions 构建通过，HarmonyOS ArkTS 编译与 HAP 打包通过 |
 | 协议签名与 token 工具 | 三端已实现并共享合成向量；Android JUnit 通过、HarmonyOS 编译通过、Apple XCTest 已在 GitHub Actions macOS runner 通过 |
 | 本机凭据导入与存储 | 三端已实现；Android 模拟器验证导入、Keystore 密文落盘、重启读取、清除；HarmonyOS 编译通过；Apple 已随 XCTest 在 macOS runner 编译通过，Keychain 运行时待真机/模拟器验证 |
 | 主题与自动刷新 | Android 调色板与对比度测试通过，模拟器验证浅色 / 深色 / 自动与开关持久化；真实 60 秒网络轮询与 Apple / HarmonyOS 运行态待验证 |
-| 真实云端接入 | v0.2 代码与 UI 已接入，需配置协议参数并导入 token；尚未在真实账号上联调 |
+| 真实云端接入 | v0.2 代码与 UI 已接入；Android 本地模拟器在本地注入应用级协议参数并导入个人账号 token 后，成功读取云端只读车况（凭据不入库）；Apple / HarmonyOS 的真实账号运行态仍待验证 |
 | token 过期 / 无效 | 导入阶段拒绝非 JWT / 无 `exp` / 已过期 token；TSP 认证失败时自动换取一次 `sdk_token` 并重试，仍失败则提示重新导入；eApp token 失效不自动循环 |
 | 数据陈旧或车辆离线 | v0.2 设计：显示上报时间与离线状态，不伪造实时刷新 |
 | 写操作结果不确定 | v0.3 设计：保留原请求与票据，只查询原请求，不自动重发 |

@@ -5,7 +5,7 @@ ArkTS + ArkUI client for HarmonyOS NEXT / HarmonyOS 6.
 ## 当前状态
 
 - v0.1 初始化：单 Ability、深色 UI、六个底部 Tab、首页演示数据与 5 个后续模块预览页。
-- 数据来自 `MockVehicleProvider` / 合成常量；没有网络权限，也没有真实云端调用。
+- v0.1 阶段数据来自 `MockVehicleProvider` / 合成常量；v0.2 起声明网络权限并通过云端只读 Provider 请求车况。
 - 使用系统符号（`SymbolGlyph`）和自有车辆线稿资源，无第三方 UI 依赖。
 - v0.2 第一批：`protocol/ExeedSigning.ets` 与 `protocol/TokenTools.ets` 实现 eApp / TSP 签名、token 规范化与 JWT 过期读取；当前通过 ArkTS 编译验证，运行测试待补。
 - v0.2 第二批：设置入口与“连接与凭据”弹层；token 写入 Asset Store Kit，支持清除与本机读取。
@@ -14,6 +14,7 @@ ArkTS + ArkUI client for HarmonyOS NEXT / HarmonyOS 6.
 - v0.2 第五批：`HttpProtocolTransport`、`ExeedCloudVehicleProvider`、`ProtocolConfigLoader`；协议参数从被忽略的 rawfile 文件读取，示例见 `resources/rawfile/protocol_config.example.json`。
 - v0.2 第六批：数据源切换、加载/错误/重试/回退演示与手动刷新；`module.json5` 声明 `ohos.permission.INTERNET`。
 - v0.2 第七批：`AppStorage('themePalette')` 三套主题、外观与自动刷新设置；前台 60 秒自动刷新与每分钟主题检查。
+- v0.2 第八批：控车、充电、报告、钥匙、安防改为只读模块数据页；使用 `VehicleStatus` / `VehicleSummary` 展示真实字段、未知值、接入进度和写操作门禁；ArkTS 编译与 debug HAP 构建通过。
 
 ## 工具链
 

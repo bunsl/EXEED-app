@@ -5,7 +5,7 @@ Kotlin + Jetpack Compose client for Android 8.0+ (API 26+).
 ## 当前状态
 
 - v0.1 初始化：单 Activity、深色界面、六个底部 Tab、首页演示数据和 5 个后续模块预览页。
-- 数据来自本地 `MockVehicleProvider`；没有网络权限，也没有真实云端调用。
+- v0.1 阶段数据来自本地 `MockVehicleProvider`；v0.2 起可注入协议参数并通过云端只读 Provider 请求车况，网络权限只用于只读数据。
 - 领域模型、Provider 接口和格式化函数已按 `../../protocol/` 的字段命名预留。
 - v0.2 第一批：`protocol/ExeedSigning.kt` 与 `protocol/TokenTools.kt` 实现 eApp / TSP 签名、token 规范化与 JWT 过期读取，使用共享合成向量测试。
 - v0.2 第二批：顶部设置入口打开“连接与凭据”弹层；token 经 Keystore AES-256-GCM 加密后存入私有 SharedPreferences，支持重启读取和清除。
@@ -14,6 +14,7 @@ Kotlin + Jetpack Compose client for Android 8.0+ (API 26+).
 - v0.2 第五批：`UrlConnectionProtocolTransport`、`ExeedCloudVehicleProvider` 与 `ProtocolConfigs`；协议参数由环境变量写入 `BuildConfig`，Provider 负责 `sdk_token` 缓存/刷新和认证失败重试一次。
 - v0.2 第六批：数据源切换到“云端只读”，加入加载/错误/重试/回退演示与手动刷新；Manifest 声明 `INTERNET`，仍仅在配置与 token 齐全且用户选择云端后请求网络。
 - v0.2 第七批：深色 / 白天 / 自动三套主题、系统栏明暗同步、外观与自动刷新设置；云端模式前台每 60 秒自动刷新，可关闭；主题解析与对比度单元测试共 5 项。
+- v0.2 第八批：控车、充电、报告、钥匙、安防从计划占位改为只读模块数据页；使用 `VehicleStatus` / `VehicleSummary` 展示真实字段、未知值、数据接入进度和写操作门禁；`assembleDebug`、`testDebugUnitTest` 及模拟器逐页验证通过。
 
 ## 工具链
 
