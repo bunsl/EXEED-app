@@ -84,7 +84,6 @@ extension AppTab {
         case .security:
             return FeatureTab(
                 eyebrow: "SECURITY & LOCATION",
-                eyebrow: "SECURITY & LOCATION",
                 phase: "只读",
                 description: "当前车辆位置与安全状态。哨兵、电子围栏、告警时间线和摄像头等待接口验证。"
             )
