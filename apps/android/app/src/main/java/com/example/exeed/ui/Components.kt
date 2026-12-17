@@ -57,7 +57,7 @@ fun ReadOnlyNotice() {
         )
         Spacer(Modifier.width(8.dp))
         Text(
-            text = "当前阶段只开放只读车况；写操作与未验证能力保持关闭。",
+            text = "当前阶段只开放只读车况；未确认字段显示为未知，写操作与未验证能力保持关闭。",
             color = ExeedColors.TextMuted,
             fontSize = 11.sp,
             lineHeight = 17.sp,

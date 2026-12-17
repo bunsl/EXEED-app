@@ -106,6 +106,14 @@ data class SecurityState(
     val alarmActive: Boolean?,
 )
 
+data class TelemetryField(
+    val key: String,
+    val group: String,
+    val label: String,
+    val value: String?,
+    val unit: String,
+)
+
 data class VehicleStatus(
     val vehicleId: String,
     val provider: String,
@@ -124,4 +132,6 @@ data class VehicleStatus(
     val location: LocationState,
     val security: SecurityState,
     val capabilities: List<String>,
+    val reportedAt: String? = null,
+    val telemetry: List<TelemetryField> = emptyList(),
 )

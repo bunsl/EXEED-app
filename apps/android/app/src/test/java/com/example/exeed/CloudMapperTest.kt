@@ -124,6 +124,75 @@ class CloudMapperTest {
         assertNull(summary.online)
     }
 
+    @Test
+    fun mapsConfirmedExtendedFieldsWithoutExposingTheFullVin() {
+        val raw = JSONObject(
+            """
+            {
+              "time":"2026-12-06 22:23:38",
+              "vin":"LSAMPLE0000000001",
+              "odometer":"28540",
+              "gearState":"13",
+              "speedCar":"42",
+              "hVoltageState":"1",
+              "electricityCall":"0",
+              "chargingCoverState":"1",
+              "acCurrent":"16",
+              "acVoltage":"220",
+              "averageElectricity":"16.8",
+              "averageFuel":"6.4",
+              "afterChargingMileage":"186",
+              "afterChargingAverageEnergy":"15.9",
+              "afterChargingAverageSpeed":"38",
+              "afterAddOilMileage":"642",
+              "afterAddOilAverageEnergy":"6.8",
+              "afterAddOilAverageSpeed":"55",
+              "afterEnergyLowVoltageRate":"8",
+              "afterEnergyOtherRate":"5",
+              "afterEnergyThermalRate":"18",
+              "afterEnergyTravelRate":"69",
+              "lFrontTyre":"2.4",
+              "rFrontTyre":"2.4",
+              "lRearTyre":"2.4",
+              "rRearTyre":"2.3",
+              "lFrontTyreTemp":"31",
+              "rFrontTyreTemp":"32",
+              "lRearTyreTemp":"30",
+              "rRearTyreTemp":"31",
+              "lSeatHeatingState2":"0",
+              "lSeatVentilateState2":"1",
+              "mSeatHeatingState2":"2",
+              "mSeatVentilateState2":"3",
+              "rSeatHeatingState2":"1",
+              "rSeatVentilateState2":"0",
+              "vcuFuelMileage":"978",
+              "vcuElectricitymileageCltc":"210",
+              "vcuElectricitymileageWltc":"175",
+              "vcuFuelMileageCltc":"1020",
+              "vcuFuelMileageWltc":"890"
+            }
+            """,
+        )
+
+        val status = mapped(raw)
+        val fields = status.telemetry.associateBy { it.key }
+
+        assertEquals(40, status.telemetry.size)
+        assertEquals("2026-12-06T14:23:38Z", status.reportedAt)
+        assertEquals("28,540", fields.getValue("odometer").value)
+        assertEquals("D", fields.getValue("gearState").value)
+        assertEquals("接通", fields.getValue("hVoltageState").value)
+        assertEquals("打开", fields.getValue("chargingCoverState").value)
+        assertEquals("3.5", fields.getValue("acPower").value)
+        assertEquals("978", fields.getValue("vcuFuelMileage").value)
+        assertEquals("978", status.telemetry.first { it.group == "range" }.value)
+        assertEquals(40, status.telemetry.map { it.key }.distinct().size)
+        assertEquals("一档", fields.getValue("lSeatVentilateState2").value)
+        assertEquals("二档", fields.getValue("mSeatHeatingState2").value)
+        assertEquals("三档", fields.getValue("mSeatVentilateState2").value)
+        assertFalse(fields.containsKey("vin"))
+    }
+
     private fun mapped(raw: JSONObject) = CloudMapper.toStatus(
         snapshot = CloudSnapshot(raw),
         vehicleId = "vin-test",

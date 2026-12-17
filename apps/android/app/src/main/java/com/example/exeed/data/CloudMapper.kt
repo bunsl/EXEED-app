@@ -8,11 +8,14 @@ import com.example.exeed.model.LocationState
 import com.example.exeed.model.SecurityState
 import com.example.exeed.model.SunroofState
 import com.example.exeed.model.TiresState
+import com.example.exeed.model.TelemetryField
 import com.example.exeed.model.VehicleStatus
 import com.example.exeed.model.VehicleSummary
 import com.example.exeed.model.WindowsState
 import com.example.exeed.protocol.CloudSnapshot
 import com.example.exeed.protocol.CloudVehicleRecord
+import com.example.exeed.util.compactNumber
+import com.example.exeed.util.formatNumber
 import java.security.MessageDigest
 import java.time.Instant
 import java.time.LocalDateTime
@@ -60,6 +63,7 @@ object CloudMapper {
     ): VehicleStatus {
         val raw = snapshot.raw
         val lastSeenAt = parseTimestamp(text(raw, "systemDatetime"), rawTimeZone)
+        val reportedAt = parseTimestamp(text(raw, "time"), rawTimeZone)
         val rangeEv = intValue(raw, "vcuElectricitymileage", 0, 10_000_000)
         val fuelRange = intValue(raw, "vcuFuelMileage", 0, 10_000_000)
         val rangeTotal = if (rangeEv != null && fuelRange != null) rangeEv + fuelRange else null
@@ -186,7 +190,157 @@ object CloudMapper {
                 alarmActive = null,
             ),
             capabilities = capabilities,
+            reportedAt = reportedAt,
+            telemetry = extendedTelemetry(raw),
         )
+    }
+
+    /**
+     * Confirmed EXEED-Ha fields that do not have a dedicated canonical property.
+     * Every entry is emitted even when the cloud response omits it, so pages can
+     * render the field and show an explicit unknown state.
+     */
+    private fun extendedTelemetry(raw: JSONObject): List<TelemetryField> = listOf(
+        numericField(raw, "vcuFuelMileage", "range", "燃油续航", "km", 0.0, 10_000_000.0, grouped = true),
+        numericField(raw, "vcuElectricitymileageCltc", "range", "纯电续航·CLTC", "km", 0.0, 10_000_000.0, grouped = true),
+        numericField(raw, "vcuElectricitymileageWltc", "range", "纯电续航·WLTC", "km", 0.0, 10_000_000.0, grouped = true),
+        numericField(raw, "vcuFuelMileageCltc", "range", "燃油续航·CLTC", "km", 0.0, 10_000_000.0, grouped = true),
+        numericField(raw, "vcuFuelMileageWltc", "range", "燃油续航·WLTC", "km", 0.0, 10_000_000.0, grouped = true),
+
+        numericField(raw, "odometer", "drive", "总里程", "km", 0.0, 10_000_000.0, grouped = true),
+        enumField(
+            raw = raw,
+            key = "gearState",
+            group = "drive",
+            label = "挡位",
+            mappings = mapOf("10" to "P", "11" to "R", "13" to "D"),
+            fallbackToRaw = true,
+        ),
+        numericField(raw, "speedCar", "drive", "车速", "km/h", 0.0, 500.0),
+        enumField(
+            raw = raw,
+            key = "hVoltageState",
+            group = "drive",
+            label = "高压系统状态",
+            mappings = mapOf("0" to "断开", "1" to "接通"),
+        ),
+        enumField(
+            raw = raw,
+            key = "electricityCall",
+            group = "drive",
+            label = "电量提醒标记",
+            mappings = mapOf("0" to "正常", "1" to "有提醒"),
+        ),
+
+        enumField(
+            raw = raw,
+            key = "chargingCoverState",
+            group = "chargingInput",
+            label = "充电口状态",
+            mappings = mapOf("0" to "关闭", "1" to "打开"),
+        ),
+        numericField(raw, "acCurrent", "chargingInput", "交流充电电流", "A", 0.0, 2000.0),
+        numericField(raw, "acVoltage", "chargingInput", "交流充电电压", "V", 0.0, 2000.0),
+        TelemetryField(
+            key = "acPower",
+            group = "chargingInput",
+            label = "慢充功率",
+            value = acPowerValue(raw),
+            unit = "kW",
+        ),
+
+        numericField(raw, "averageElectricity", "efficiency", "平均电耗", "kWh/100km", 0.0, 1000.0),
+        numericField(raw, "averageFuel", "efficiency", "平均油耗", "L/100km", 0.0, 1000.0),
+
+        numericField(raw, "afterChargingMileage", "sinceCharge", "充电后行驶里程", "km", 0.0, 10_000_000.0, grouped = true),
+        numericField(raw, "afterChargingAverageEnergy", "sinceCharge", "充电后平均电耗", "kWh/100km", 0.0, 1000.0),
+        numericField(raw, "afterChargingAverageSpeed", "sinceCharge", "充电后平均车速", "km/h", 0.0, 500.0),
+
+        numericField(raw, "afterAddOilMileage", "sinceRefuel", "加油后行驶里程", "km", 0.0, 10_000_000.0, grouped = true),
+        numericField(raw, "afterAddOilAverageEnergy", "sinceRefuel", "加油后平均能耗", "L/100km", 0.0, 1000.0),
+        numericField(raw, "afterAddOilAverageSpeed", "sinceRefuel", "加油后平均车速", "km/h", 0.0, 500.0),
+
+        numericField(raw, "afterEnergyLowVoltageRate", "energyBreakdown", "能量分配·低压", "%", 0.0, 100.0),
+        numericField(raw, "afterEnergyOtherRate", "energyBreakdown", "能量分配·其他", "%", 0.0, 100.0),
+        numericField(raw, "afterEnergyThermalRate", "energyBreakdown", "能量分配·空调", "%", 0.0, 100.0),
+        numericField(raw, "afterEnergyTravelRate", "energyBreakdown", "能量分配·行驶", "%", 0.0, 100.0),
+
+        numericField(raw, "lFrontTyre", "tireBar", "左前胎压", "bar", 0.5, 100.0),
+        numericField(raw, "rFrontTyre", "tireBar", "右前胎压", "bar", 0.5, 100.0),
+        numericField(raw, "lRearTyre", "tireBar", "左后胎压", "bar", 0.5, 100.0),
+        numericField(raw, "rRearTyre", "tireBar", "右后胎压", "bar", 0.5, 100.0),
+
+        numericField(raw, "lFrontTyreTemp", "tireTemp", "左前胎温", "°C", -50.0, 150.0),
+        numericField(raw, "rFrontTyreTemp", "tireTemp", "右前胎温", "°C", -50.0, 150.0),
+        numericField(raw, "lRearTyreTemp", "tireTemp", "左后胎温", "°C", -50.0, 150.0),
+        numericField(raw, "rRearTyreTemp", "tireTemp", "右后胎温", "°C", -50.0, 150.0),
+
+        seatField(raw, "lSeatHeatingState2", "左后座椅加热"),
+        seatField(raw, "lSeatVentilateState2", "左后座椅通风"),
+        seatField(raw, "mSeatHeatingState2", "中排座椅加热"),
+        seatField(raw, "mSeatVentilateState2", "中排座椅通风"),
+        seatField(raw, "rSeatHeatingState2", "右后座椅加热"),
+        seatField(raw, "rSeatVentilateState2", "右后座椅通风"),
+    )
+
+    private fun seatField(raw: JSONObject, key: String, label: String): TelemetryField = enumField(
+        raw = raw,
+        key = key,
+        group = "rearSeats",
+        label = label,
+        mappings = mapOf("0" to "关闭", "1" to "一档", "2" to "二档", "3" to "三档"),
+    )
+
+    private fun enumField(
+        raw: JSONObject,
+        key: String,
+        group: String,
+        label: String,
+        mappings: Map<String, String>,
+        fallbackToRaw: Boolean = false,
+    ): TelemetryField {
+        val rawValue = text(raw, key)
+        val value = when {
+            rawValue == null -> null
+            mappings.containsKey(rawValue) -> mappings[rawValue]
+            fallbackToRaw -> rawValue
+            else -> null
+        }
+        return TelemetryField(key = key, group = group, label = label, value = value, unit = "")
+    }
+
+    private fun numericField(
+        raw: JSONObject,
+        key: String,
+        group: String,
+        label: String,
+        unit: String,
+        min: Double,
+        max: Double,
+        grouped: Boolean = false,
+    ): TelemetryField {
+        val value = number(raw, key)
+        val textValue = if (value != null && value.isFinite() && value in min..max) {
+            if (grouped) groupedNumber(value) else compactNumber(value)
+        } else {
+            null
+        }
+        return TelemetryField(key = key, group = group, label = label, value = textValue, unit = unit)
+    }
+
+    private fun groupedNumber(value: Double): String =
+        if (value % 1.0 == 0.0) formatNumber(value.toInt()) else compactNumber(value)
+
+    private fun acPowerValue(raw: JSONObject): String? {
+        val current = number(raw, "acCurrent")?.takeIf { it.isFinite() && it in 0.0..2000.0 }
+        val voltage = number(raw, "acVoltage")?.takeIf { it.isFinite() && it in 0.0..2000.0 }
+        if (current != null && voltage != null) {
+            val power = if (current <= 0.0 || voltage <= 0.0) 0.0 else current * voltage / 1000.0
+            return compactNumber(power)
+        }
+        return number(raw, "acPower")
+            ?.takeIf { it.isFinite() && it in 0.0..1000.0 }
+            ?.let { compactNumber(it) }
     }
 
     private fun parseTimestamp(value: String?, zone: ZoneId): String? {

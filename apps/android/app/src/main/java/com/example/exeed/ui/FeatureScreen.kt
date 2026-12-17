@@ -48,12 +48,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.exeed.model.TelemetryField
 import com.example.exeed.model.VehicleStatus
 import com.example.exeed.model.VehicleSummary
 import com.example.exeed.ui.theme.ExeedColors
 import com.example.exeed.util.compactNumber
 import com.example.exeed.util.formatNumber
-import com.example.exeed.util.kpaToBar
 import com.example.exeed.util.relativeTime
 import java.util.Locale
 
@@ -525,6 +525,13 @@ private fun ControlPage(status: VehicleStatus) {
     val sunroof = status.sunroof.openPct
 
     Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
+        FeatureSection(
+            title = "驾驶与里程",
+            subtitle = "总里程、挡位、车速与高压状态来自已确认的只读字段。",
+        ) {
+            MetricGrid(telemetryMetrics(status, "drive"))
+        }
+
         FeatureSection("车身状态") {
             MetricGrid(
                 listOf(
@@ -610,17 +617,15 @@ private fun ControlPage(status: VehicleStatus) {
             )
         }
 
-        FeatureSection("四轮胎压") {
-            val unitLabel = if (status.tires.unit == "kpa") "bar" else status.tires.unit
-            val displayUnit = unitLabel.takeIf { it.isNotBlank() }
-            MetricGrid(
-                listOf(
-                    MetricSpec("左前", tireText(status.tires.fl, status.tires.unit), displayUnit, tireTone(status.tires.fl)),
-                    MetricSpec("右前", tireText(status.tires.fr, status.tires.unit), displayUnit, tireTone(status.tires.fr)),
-                    MetricSpec("左后", tireText(status.tires.rl, status.tires.unit), displayUnit, tireTone(status.tires.rl)),
-                    MetricSpec("右后", tireText(status.tires.rr, status.tires.unit), displayUnit, tireTone(status.tires.rr)),
-                ),
-            )
+        FeatureSection("后排与中排座椅") {
+            MetricGrid(telemetryMetrics(status, "rearSeats"))
+        }
+
+        FeatureSection(
+            title = "轮胎与温度",
+            subtitle = "bar 原字段与胎温；下方同时展示 kPa 原始胎压。",
+        ) {
+            MetricGrid(telemetryMetrics(status, "tireBar", "tireTemp"))
             DetailsCard(
                 listOf(
                     DetailSpec(
@@ -637,6 +642,10 @@ private fun ControlPage(status: VehicleStatus) {
                         },
                     ),
                     DetailSpec("告警车轮", status.tires.warningWheel ?: "未知"),
+                    DetailSpec("左前 kPa", kpaText(status.tires.fl)),
+                    DetailSpec("右前 kPa", kpaText(status.tires.fr)),
+                    DetailSpec("左后 kPa", kpaText(status.tires.rl)),
+                    DetailSpec("右后 kPa", kpaText(status.tires.rr)),
                 ),
             )
         }
@@ -688,6 +697,20 @@ private fun ChargingPage(status: VehicleStatus) {
                     ),
                 ),
             )
+        }
+
+        FeatureSection(
+            title = "续航口径",
+            subtitle = "燃油原始续航，以及纯电 / 燃油的 CLTC、WLTC 口径。",
+        ) {
+            MetricGrid(telemetryMetrics(status, "range"))
+        }
+
+        FeatureSection(
+            title = "充电口与交流输入",
+            subtitle = "充电口状态、交流电流电压与慢充功率。",
+        ) {
+            MetricGrid(telemetryMetrics(status, "chargingInput"))
         }
 
         FeatureSection("充电状态") {
@@ -835,9 +858,30 @@ private fun ReportPage(status: VehicleStatus) {
                     DetailSpec("充电", chargingSummary(status.charging.charging, status.charging.plugged)),
                     DetailSpec("数据来源", if (status.sample) "演示数据" else "云端只读"),
                     DetailSpec("数据更新时间", relativeTime(status.updatedAt)),
-                    DetailSpec("最后上报", status.lastSeenAt?.let { relativeTime(it) } ?: "未提供"),
+                    DetailSpec("车辆数据时间", status.lastSeenAt?.let { relativeTime(it) } ?: "未提供"),
+                    DetailSpec("最后上报时间", status.reportedAt?.let { relativeTime(it) } ?: "未提供"),
+                    DetailSpec("累计里程", telemetryDisplay(status, "odometer") ?: "未知"),
                 ),
             )
+        }
+
+        FeatureSection("平均能耗") {
+            MetricGrid(telemetryMetrics(status, "efficiency"))
+        }
+
+        FeatureSection("充电后统计") {
+            MetricGrid(telemetryMetrics(status, "sinceCharge"))
+        }
+
+        FeatureSection("加油后统计") {
+            MetricGrid(telemetryMetrics(status, "sinceRefuel"))
+        }
+
+        FeatureSection(
+            title = "能量分配",
+            subtitle = "最近一段行程的能量分配占比。",
+        ) {
+            MetricGrid(telemetryMetrics(status, "energyBreakdown"))
         }
 
         FeatureSection(
@@ -855,6 +899,11 @@ private fun ReportPage(status: VehicleStatus) {
                         label = "车辆定位",
                         detail = "经纬度至少一个可用时开放",
                         available = capabilities.contains("location.read"),
+                    ),
+                    CapabilitySpec(
+                        label = "扩展车况字段",
+                        detail = "里程、续航口径、充电输入、能耗统计、胎温与后排座椅",
+                        available = status.telemetry.isNotEmpty(),
                     ),
                     CapabilitySpec(
                         label = "历史行程",
@@ -1073,7 +1122,8 @@ private fun SecurityPage(status: VehicleStatus) {
                 listOf(
                     DetailSpec("哨兵灵敏度", security.sentrySensitivity?.let { "$it 级" } ?: "未知"),
                     DetailSpec("围栏半径", security.geofenceRadiusM?.let { "$it m" } ?: "未知"),
-                    DetailSpec("最后在线", status.lastSeenAt?.let { relativeTime(it) } ?: "未提供"),
+                    DetailSpec("车辆数据时间", status.lastSeenAt?.let { relativeTime(it) } ?: "未提供"),
+                    DetailSpec("最后上报时间", status.reportedAt?.let { relativeTime(it) } ?: "未提供"),
                     DetailSpec("数据更新时间", relativeTime(status.updatedAt)),
                 ),
             )
@@ -1180,12 +1230,27 @@ private fun seatLevelText(value: Int?): String = when (value) {
     else -> "$value 档"
 }
 
-private fun tireText(value: Double?, unit: String): String {
-    val pressure = value ?: return "--"
-    return if (unit == "kpa") kpaToBar(pressure) else compactNumber(pressure)
-}
+private fun kpaText(value: Double?): String =
+    value?.let { "${compactNumber(it)} kPa" } ?: "未知"
 
-private fun tireTone(value: Double?): ValueTone = if (value == null) ValueTone.MUTED else ValueTone.NORMAL
+private fun telemetryFields(status: VehicleStatus, vararg groups: String): List<TelemetryField> =
+    status.telemetry.filter { it.group in groups }
+
+private fun telemetryMetrics(status: VehicleStatus, vararg groups: String): List<MetricSpec> =
+    telemetryFields(status, *groups).map { field ->
+        MetricSpec(
+            label = field.label,
+            value = field.value ?: if (field.unit.isBlank()) "未知" else "--",
+            unit = field.unit.takeIf { it.isNotBlank() },
+            tone = if (field.value == null) ValueTone.MUTED else ValueTone.NORMAL,
+        )
+    }
+
+private fun telemetryDisplay(status: VehicleStatus, key: String): String? {
+    val field = status.telemetry.firstOrNull { it.key == key } ?: return null
+    val value = field.value ?: return if (field.unit.isBlank()) "未知" else "--"
+    return if (field.unit.isBlank()) value else "$value ${field.unit}"
+}
 
 private fun chargingSummary(charging: Boolean?, plugged: Boolean?): String = when {
     charging == true -> "充电中"
