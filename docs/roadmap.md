@@ -2,7 +2,7 @@
 
 项目只交付 Apple、Android、HarmonyOS 三个原生 App。路线按“先可读、再可控、后洞察”推进；每个里程碑都必须能独立验收，不用演示数据替代缺失的真实能力。
 
-> 当前进度：v0.1 已提交；v0.2 第一至九批已落地（数据源切换、三套主题、五个只读模块数据页、EXEED-Ha 73 个 confirmed 字段扩展与手动刷新）；第九批 Apple 构建验证中，剩余 Apple / HarmonyOS 运行环境验证与真实账号联调。
+> 当前进度：v0.1 已提交；v0.2 第一至九批已落地并完成三端构建验证（数据源切换、三套主题、五个只读模块数据页、EXEED-Ha 73 个 confirmed 字段扩展与手动刷新）；剩余 Apple / HarmonyOS 运行环境验证与真实账号联调。
 
 ## v0.1 — 原生三端骨架（已完成）
 
@@ -129,7 +129,7 @@
 - [x] 按实车反馈移除三端自动刷新开关和 60 秒云端轮询；云端数据只在首次加载、切换数据源或手动刷新时请求，避免频繁请求唤醒车辆
 - [x] Android：`assembleDebug`、33 项 `testDebugUnitTest` 通过；模拟器验证扩展页面、真实云端数据、演示数据和手动刷新设置说明
 - [x] HarmonyOS：ArkTS 编译与 debug HAP 构建通过
-- [ ] Apple：GitHub Actions macOS runner 上的 XCTest 与 unsigned IPA 构建验证中
+- [x] Apple：GitHub Actions macOS runner 上的 XCTest 与 unsigned IPA 构建通过（[run 49970129152](https://github.com/bunsl/EXEED-app/actions/runs/49970129152)）
 - [x] 文档：字段映射、README、架构说明、路线图、三端 README、字段映射与 Android 截图更新
 
 **范围**

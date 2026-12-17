@@ -69,7 +69,7 @@ v0.2.0 发布后，当前 main 已将三端除首页外的五个 Tab 从“路�
 
 刷新策略：为避免车辆被频繁唤醒，三端已移除 60 秒自动轮询和自动刷新开关。云端车况只在应用首次加载、切换数据源或用户手动点击刷新时请求；切换页面、主题计时器、后台停留都不会触发车辆数据请求。应用级 `sdk_token` 只做内存缓存和到期前刷新，不构成车况轮询。
 
-验证记录：Android 通过 `assembleDebug`、32 项单元测试和模拟器逐页检查；Apple 通过 GitHub Actions [workflow run 49962492403](https://github.com/bunsl/EXEED-app/actions/runs/49962492403) 的模拟器 XCTest 与 unsigned IPA 构建；HarmonyOS 通过本地 ArkTS 编译与 debug HAP 打包。
+验证记录：Android 通过 `assembleDebug`、33 项单元测试和模拟器逐页检查；扩展 confirmed 字段与移除自动轮询后的代码通过 GitHub Actions [workflow run 49970129152](https://github.com/bunsl/EXEED-app/actions/runs/49970129152) 的 Android 构建与 Apple 模拟器 XCTest / unsigned IPA 构建；HarmonyOS 通过本地 ArkTS 编译与 debug HAP 打包。
 
 ## GitHub Actions 发布
 

@@ -236,8 +236,8 @@ export interface VehicleProvider {
 | --- | --- |
 | Android 构建与测试 | 已通过：`assembleDebug`、33 项 `testDebugUnitTest`；模拟器验证首页、扩展后的五个只读模块页、凭据存储、数据源切换、云端错误态与主题切换/持久化；自动轮询已移除 |
 | HarmonyOS 构建 | 已通过：debug `assembleHap`，生成未签名 HAP；五个只读模块页通过 ArkTS 编译与 HAP 打包；尚未运行到模拟器 / 真机 |
-| Apple 构建 | GitHub Actions `macos-15` runner 已通过 XcodeGen、模拟器 XCTest 与 unsigned archive/IPA 构建；五个只读模块页的重构已在 run 49962492403 通过；Windows 本地未直接运行 Xcode |
-| 只读模块页面 | 三端已把五个非首页 Tab 改为当前模型的只读数据页，并扩展 EXEED-Ha confirmed 字段（73 个字段，VIN 仅尾号）；Android 模拟器验证扩展页面和真实云端数据，HarmonyOS ArkTS 编译与 HAP 打包通过，Apple GitHub Actions 验证进行中 |
+| Apple 构建 | GitHub Actions `macos-15` runner 已通过 XcodeGen、模拟器 XCTest 与 unsigned archive/IPA 构建；扩展 confirmed 字段与关闭自动轮询的代码已在 run 49970129152 通过；Windows 本地未直接运行 Xcode |
+| 只读模块页面 | 三端已把五个非首页 Tab 改为当前模型的只读数据页，并扩展 EXEED-Ha confirmed 字段（73 个字段，VIN 仅尾号）；Android 模拟器验证扩展页面和真实云端数据，HarmonyOS ArkTS 编译与 HAP 打包通过，Apple GitHub Actions（run 49970129152）通过；自动轮询已关闭，仅首次加载与手动刷新 |
 | 协议签名与 token 工具 | 三端已实现并共享合成向量；Android JUnit 通过、HarmonyOS 编译通过、Apple XCTest 已在 GitHub Actions macOS runner 通过 |
 | 本机凭据导入与存储 | 三端已实现；Android 模拟器验证导入、Keystore 密文落盘、重启读取、清除；HarmonyOS 编译通过；Apple 已随 XCTest 在 macOS runner 编译通过，Keychain 运行时待真机/模拟器验证 |
 | 主题与刷新策略 | Android 调色板与对比度测试通过，模拟器验证浅色 / 深色 / 自动主题与持久化；三端已移除自动刷新开关和 60 秒轮询，只保留首次加载与手动刷新，避免唤醒车辆 |

@@ -14,6 +14,7 @@ SwiftUI client for iPhone and iPad, iOS 17+.
 - v0.2 第六批：SwiftUI 数据源切换、加载/错误/重试/回退演示与手动刷新；`CloudStateView` 与凭据弹层的数据源卡片。
 - v0.2 第七批：`ThemeState.shared` 三套主题、`@Observable` 令牌、自动刷新开关（第九批已移除）；移除 Info.plist 强制 Dark，由主题驱动 `preferredColorScheme`。
 - v0.2 第八批：控车、充电、报告、钥匙、安防从计划占位改为只读模块数据页；使用 `VehicleStatus` / `VehicleSummary` 展示真实字段、未知值、接入进度和写操作门禁；在 GitHub Actions macOS runner 上完成模拟器 XCTest 与 unsigned IPA 构建（[run 49962492403](https://github.com/bunsl/EXEED-app/actions/runs/49962492403)）。
+- v0.2 第九批：按 EXEED-Ha confirmed 字段扩展到 73 个字段；新增 `TelemetryField` / `reportedAt` 模型与映射，控车、充电、报告页面展示驾驶、续航、能耗、胎温与后排座椅等扩展字段；同时移除自动刷新开关与 60 秒轮询，改为首次加载与手动刷新；GitHub Actions macOS 构建测试通过（[run 49970129152](https://github.com/bunsl/EXEED-app/actions/runs/49970129152)）。
 - 真实云端请求仅在注入协议参数并导入 token 后、由用户选择“云端只读”时发起；仓库不包含真实凭据。bundle id 使用 `com.example.exeed` 占位，正式签名前替换为自有标识。
 
 ## 工具链
