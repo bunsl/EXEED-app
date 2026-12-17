@@ -2,7 +2,7 @@
 
 项目只交付 Apple、Android、HarmonyOS 三个原生 App。路线按“先可读、再可控、后洞察”推进；每个里程碑都必须能独立验收，不用演示数据替代缺失的真实能力。
 
-> 当前进度：v0.1 已提交；v0.2 第一至八批已落地并完成三端构建验证（数据源切换、自动刷新、三套主题、五个只读模块数据页）；剩余 Apple / HarmonyOS 运行环境验证与真实账号联调。
+> 当前进度：v0.1 已提交；v0.2 第一至九批已落地（数据源切换、三套主题、五个只读模块数据页、EXEED-Ha 73 个 confirmed 字段扩展与手动刷新）；第九批 Apple 构建验证中，剩余 Apple / HarmonyOS 运行环境验证与真实账号联调。
 
 ## v0.1 — 原生三端骨架（已完成）
 
@@ -95,20 +95,20 @@
 - [x] Android 模拟器验证协议参数缺失态、数据源切换、云端网络错误态与回退演示数据
 - [x] Apple UI 数据源切换已随 GitHub Actions macOS XCTest 与 IPA 构建编译通过
 - [ ] Apple 与 HarmonyOS 的 UI 数据源切换需在真机/模拟器运行验证
-- [x] 默认 60 秒自动刷新与关闭开关（前台运行期间）
+- [x] 默认 60 秒自动刷新与关闭开关（前台运行期间；第九批已按实车反馈移除自动轮询）
 - [ ] 后台刷新策略
 
 **已完成的第七批（2026-12-16）**
 
 - [x] 三端共享深色 / 白天 / 自动三套主题令牌；自动模式按本地 06:00–18:00 与 SOC 选择明暗和强调色
-- [x] “连接与外观”弹层加入主题选择与自动刷新开关；主题与开关状态持久化
+- [x] “连接与外观”弹层加入主题选择与自动刷新开关；主题与开关状态持久化（自动刷新开关已在第九批移除）
 - [x] Android 主题解析与对比度单元测试：32 项测试通过；模拟器验证自动浅色、深色切换、设置界面、重启持久化与开关状态保存
 - [x] Android / HarmonyOS 编译与 HarmonyOS HAP 构建通过
 - [x] 文档：[themes.md](themes.md)、截图与配置说明
 - [x] Apple 主题与自动刷新已随 XCTest / unsigned IPA 在 GitHub Actions macOS runner 编译通过
 - [ ] Apple 主题与自动刷新需在真机/模拟器观察运行表现
 - [ ] HarmonyOS 主题需在 DevEco 运行环境验证
-- [ ] 真实 60 秒云端轮询与认证失败后的周期重试需在真实账号联调
+- [x] 第九批关闭 60 秒云端轮询，改为首次加载与手动刷新，避免频繁请求唤醒车辆
 
 **已完成的第八批（2026-12-17）**
 
@@ -121,6 +121,17 @@
 - [x] Apple：GitHub Actions macOS runner 上的 XCTest 与 unsigned IPA 构建通过（[run 49962492403](https://github.com/bunsl/EXEED-app/actions/runs/49962492403)）
 - [x] 文档：README、架构说明、三端 README 与 Android 截图更新
 
+**已完成的第九批（2026-12-17）**
+
+- [x] 将 EXEED-Ha 的 119 个车况字段处理范围扩展到全部 73 个 confirmed 字段：`CloudMapper` 引用 72 个 confirmed 原始键，`vin` 只用于本地标识与尾号展示，46 个未确认字段继续不映射
+- [x] 三端新增 `TelemetryField` 与 `reportedAt` 模型：按 `range`、`drive`、`chargingInput`、`efficiency`、`sinceCharge`、`sinceRefuel`、`energyBreakdown`、`tireBar`、`tireTemp`、`rearSeats` 分组；无数据时仍输出字段并显示未知
+- [x] 重新设计模块页：控车增加驾驶摘要、后排座椅、bar 胎压与胎温（保留 kPa 原始胎压）；充电增加原始/CLTC/WLTC 续航口径与充电口/交流输入；报告增加平均能耗、充电后/加油后统计、能量分配、最后上报时间与累计里程
+- [x] 按实车反馈移除三端自动刷新开关和 60 秒云端轮询；云端数据只在首次加载、切换数据源或手动刷新时请求，避免频繁请求唤醒车辆
+- [x] Android：`assembleDebug`、33 项 `testDebugUnitTest` 通过；模拟器验证扩展页面、真实云端数据、演示数据和手动刷新设置说明
+- [x] HarmonyOS：ArkTS 编译与 debug HAP 构建通过
+- [ ] Apple：GitHub Actions macOS runner 上的 XCTest 与 unsigned IPA 构建验证中
+- [x] 文档：字段映射、README、架构说明、路线图、三端 README、字段映射与 Android 截图更新
+
 **范围**
 
 - 三端各自实现独立的 EXEED 协议模块与只读云端 provider；不引入后端，不共享运行时代码。
@@ -128,8 +139,8 @@
 - 实现 eApp token 导入流程：设置页粘贴 → 格式校验 → 存入 Keychain / Android Keystore + 私有 SharedPreferences / HarmonyOS Asset Store Kit；错误提示不回显 token。
 - 实现 token 生命周期：以 JWT `exp` 计算有效期；换取 `sdk_token`；到期前刷新；按实测需要保活；认证失败提示重新导入。
 - 多车支持：服务端 VIN → 本地不透明 `id` 映射；界面只显示必要信息与 VIN 后六位。
-- 规范状态映射：覆盖电池、门窗、座椅、空调、胎压、充电、位置、安防；对未确认枚举保留原值并标注。
-- 网络与刷新：默认 60 秒轮询，支持手动刷新与关闭自动刷新；明确显示 `lastSeenAt` 与 `updatedAt`；处理离线、超时、限流、认证失败。
+- 规范状态映射：覆盖 EXEED-Ha 的 73 个 confirmed 字段；未确认字段不映射，缺失值保持为空；明确区分 `systemDatetime`、`time` 与抓取时刻。
+- 网络与刷新：不自动轮询；仅首次加载、切换数据源与手动刷新时请求；明确显示 `lastSeenAt`、`reportedAt` 与 `updatedAt`；处理离线、超时、限流、认证失败。
 - 三套主题补齐：深色、白天、电量 × 时段自动配色，三端使用相同令牌与规则。
 - 隐私与安全：日志脱敏测试；网络抓包中不出现完整 VIN、token、签名、坐标、手机号；不在错误信息中泄漏请求头。
 - 构建与 CI：最终确认 Apple 在 macOS runner 上可构建；Android 与协议检查可进入 CI；HarmonyOS 记录 DevEco 版本与本地构建步骤，探索可复现的 CI 环境。

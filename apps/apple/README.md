@@ -12,7 +12,7 @@ SwiftUI client for iPhone and iPad, iOS 17+.
 - v0.2 第四批：`ExeedCore/Data/CloudMapper.swift` 与 `CloudMapperTests`；规范模型改为可空字段，未确认字段保持为空。
 - v0.2 第五批：`URLSessionProtocolTransport`、`ExeedCloudVehicleProvider`、`ExeedProtocolConfigLoader`；协议参数由 build settings 写入 `Info.plist`，缺失时禁用云端模式。
 - v0.2 第六批：SwiftUI 数据源切换、加载/错误/重试/回退演示与手动刷新；`CloudStateView` 与凭据弹层的数据源卡片。
-- v0.2 第七批：`ThemeState.shared` 三套主题、`@Observable` 令牌、自动刷新开关；移除 Info.plist 强制 Dark，由主题驱动 `preferredColorScheme`。
+- v0.2 第七批：`ThemeState.shared` 三套主题、`@Observable` 令牌、自动刷新开关（第九批已移除）；移除 Info.plist 强制 Dark，由主题驱动 `preferredColorScheme`。
 - v0.2 第八批：控车、充电、报告、钥匙、安防从计划占位改为只读模块数据页；使用 `VehicleStatus` / `VehicleSummary` 展示真实字段、未知值、接入进度和写操作门禁；在 GitHub Actions macOS runner 上完成模拟器 XCTest 与 unsigned IPA 构建（[run 49962492403](https://github.com/bunsl/EXEED-app/actions/runs/49962492403)）。
 - 真实云端请求仅在注入协议参数并导入 token 后、由用户选择“云端只读”时发起；仓库不包含真实凭据。bundle id 使用 `com.example.exeed` 占位，正式签名前替换为自有标识。
 
@@ -73,7 +73,7 @@ apps/apple/
 
 ## 下一步
 
-1. GitHub Actions 的 macOS runner 已跑通 `xcodegen`、模拟器 XCTest 与 unsigned archive；下一步在真机/模拟器上验证 Keychain、凭据弹层、主题观察、数据源切换、自动刷新任务与网络错误态。
+1. GitHub Actions 的 macOS runner 已跑通 `xcodegen`、模拟器 XCTest 与 unsigned archive；下一步在真机/模拟器上验证 Keychain、凭据弹层、主题观察、数据源切换、手动刷新与网络错误态。
 2. 接入日志脱敏并完成真实账号（opt-in）联调；确认 `@Observable ThemeState` 的跨视图刷新和 `.preferredColorScheme` 切换。
 3. 评估 Widget 等系统能力；三套主题与 [docs/themes.md](../../docs/themes.md) 规则保持一致。
 

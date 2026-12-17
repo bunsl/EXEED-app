@@ -13,8 +13,9 @@ Kotlin + Jetpack Compose client for Android 8.0+ (API 26+).
 - v0.2 第四批：`data/CloudMapper.kt` 把确认字段映射到可空规范模型；未确认字段（车窗、充电枪、哨兵等）保持为空，VIN 使用不可逆标识与尾号。
 - v0.2 第五批：`UrlConnectionProtocolTransport`、`ExeedCloudVehicleProvider` 与 `ProtocolConfigs`；协议参数由环境变量写入 `BuildConfig`，Provider 负责 `sdk_token` 缓存/刷新和认证失败重试一次。
 - v0.2 第六批：数据源切换到“云端只读”，加入加载/错误/重试/回退演示与手动刷新；Manifest 声明 `INTERNET`，仍仅在配置与 token 齐全且用户选择云端后请求网络。
-- v0.2 第七批：深色 / 白天 / 自动三套主题、系统栏明暗同步、外观与自动刷新设置；云端模式前台每 60 秒自动刷新，可关闭；主题解析与对比度单元测试共 5 项。
+- v0.2 第七批：深色 / 白天 / 自动三套主题、系统栏明暗同步、外观设置；云端模式前台每 60 秒自动刷新，可关闭（第九批已移除自动轮询）；主题解析与对比度单元测试共 5 项。
 - v0.2 第八批：控车、充电、报告、钥匙、安防从计划占位改为只读模块数据页；使用 `VehicleStatus` / `VehicleSummary` 展示真实字段、未知值、数据接入进度和写操作门禁；`assembleDebug`、`testDebugUnitTest` 及模拟器逐页验证通过。
+- v0.2 第九批：按 EXEED-Ha confirmed 字段扩展到 73 个字段；新增 `TelemetryField` / `reportedAt` 模型与映射，控车增加驾驶摘要、后排座椅、bar 胎压与胎温，充电增加续航口径与交流输入，报告增加平均能耗、补能后统计与能量分配；同时移除自动刷新开关与 60 秒轮询，改为首次加载与手动刷新；33 项单元测试通过，模拟器验证扩展页面和真实云端数据。
 
 ## 工具链
 
@@ -50,8 +51,8 @@ app/src/main/java/com/example/exeed/
 
 ## 下一步
 
-1. 补 Instrumentation 测试覆盖安全存储、数据源切换、主题与自动刷新；真实 60 秒网络轮询仍需在账号环境中联调。
-2. 接入日志脱敏与真实 `lastSeenAt` / `updatedAt` 新鲜度核验，确认认证失败后的周期刷新不会泄漏凭据。
+1. 补 Instrumentation 测试覆盖安全存储、数据源切换、主题与手动刷新；确认页面切换和主题计时器不会触发云端请求。
+2. 接入日志脱敏与真实 `lastSeenAt` / `reportedAt` / `updatedAt` 新鲜度核验，确认认证失败后的重试不会泄漏凭据。
 3. v0.2 后续评估 Widget 等系统能力；三套主题与 [docs/themes.md](../../docs/themes.md) 规则保持一致。
 
 协议参数配置步骤见 [docs/configuration.md](../../docs/configuration.md)。

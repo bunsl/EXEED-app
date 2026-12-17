@@ -75,6 +75,6 @@ Android 在 `ThemeTest` 中通过 JUnit 检查了 8 组调色板和 10 组前景
 - Apple：[Theme.swift](../apps/apple/ExeedApp/Theme.swift)、[RootView.swift](../apps/apple/ExeedApp/RootView.swift)
 - HarmonyOS：[Theme.ets](../apps/harmony/entry/src/main/ets/theme/Theme.ets)、[Index.ets](../apps/harmony/entry/src/main/ets/pages/Index.ets)
 
-## 自动刷新
+## 数据刷新
 
-“连接与外观”弹层提供自动刷新开关，默认开启；云端只读模式下每 60 秒重新读取车辆列表与车况。关闭后只保留手动刷新按钮。自动刷新不会改变数据源，也不会在演示模式下发起请求。Android 模拟器已验证开关状态写入偏好并跨重启保存；真实 60 秒网络轮询尚未在带真实账号的环境中验证。
+为避免频繁请求唤醒车辆，三端已移除自动刷新开关和 60 秒云端轮询。“连接与外观”弹层现在只展示数据刷新说明；云端车况仅在应用首次加载、切换数据源或用户手动点击刷新时请求。切换页面、主题每分钟重算和后台停留都不会触发车况网络请求。自动刷新旧偏好不再读取。
