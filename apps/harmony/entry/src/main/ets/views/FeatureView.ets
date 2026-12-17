@@ -1,6 +1,12 @@
 import { FeatureTabData } from '../data/FeatureTabs';
 import { MOCK_STATUS, MOCK_VEHICLE } from '../data/MockVehicleProvider';
-import { ChargingSchedule, VehicleStatus, VehicleSummary, WindowsState } from '../model/Vehicle';
+import {
+  ChargingSchedule,
+  TelemetryField,
+  VehicleStatus,
+  VehicleSummary,
+  WindowsState
+} from '../model/Vehicle';
 import { DARK_THEME, ThemePalette } from '../theme/Theme';
 import { compactNumber, formatNumber, kpaToBar, relativeTime } from '../util/Format';
 
@@ -323,6 +329,43 @@ function openWindowCount(windows: WindowsState): number {
   return count;
 }
 
+function kpaText(value: number | undefined): string {
+  if (value === undefined) {
+    return '未知';
+  }
+  return `${compactNumber(value)} kPa`;
+}
+
+function telemetryMetrics(status: VehicleStatus, groups: string[]): MetricSpec[] {
+  const metrics: MetricSpec[] = [];
+  for (let i = 0; i < status.telemetry.length; i++) {
+    const field: TelemetryField = status.telemetry[i];
+    if (groups.indexOf(field.group) < 0) {
+      continue;
+    }
+    const unit: string = field.unit;
+    const value: string = field.value !== undefined
+      ? field.value
+      : (unit.length > 0 ? '--' : '未知');
+    const tone: ValueTone = field.value !== undefined ? ValueTone.NORMAL : ValueTone.MUTED;
+    metrics.push(new MetricSpec(field.label, value, unit, tone));
+  }
+  return metrics;
+}
+
+function telemetryDisplay(status: VehicleStatus, key: string): string {
+  for (let i = 0; i < status.telemetry.length; i++) {
+    const field: TelemetryField = status.telemetry[i];
+    if (field.key === key) {
+      if (field.value === undefined) {
+        return field.unit.length > 0 ? '--' : '未知';
+      }
+      return field.unit.length > 0 ? `${field.value} ${field.unit}` : field.value;
+    }
+  }
+  return '未知';
+}
+
 @Component
 export struct FeatureView {
   @StorageProp('themePalette') palette: ThemePalette = DARK_THEME;
@@ -487,7 +530,7 @@ export struct FeatureView {
         .fontSize(16)
         .fontColor([this.palette.accent])
         .margin({ top: 1 })
-      Text('当前阶段只开放只读车况；写操作与未验证能力保持关闭。')
+      Text('当前阶段只开放只读车况；未确认字段显示为未知，写操作与未验证能力保持关闭。')
         .fontSize(11)
         .fontColor(this.palette.textMuted)
         .lineHeight(17)
@@ -768,6 +811,13 @@ export struct FeatureView {
   controlPage() {
     Column({ space: 18 }) {
       Column({ space: 9 }) {
+        this.sectionTitle('驾驶与里程', '总里程、挡位、车速与高压状态来自已确认的只读字段。')
+        this.metricGrid(telemetryMetrics(this.status, ['drive']))
+      }
+      .width('100%')
+      .alignItems(HorizontalAlign.Start)
+
+      Column({ space: 9 }) {
         this.sectionTitle('车身状态', '')
         this.metricGrid([
           new MetricSpec('门锁', lockValueText(this.status.doors.locked), '', lockValueTone(this.status.doors.locked)),
@@ -820,21 +870,23 @@ export struct FeatureView {
       .alignItems(HorizontalAlign.Start)
 
       Column({ space: 9 }) {
-        this.sectionTitle('四轮胎压', '')
-        this.metricGrid([
-          new MetricSpec('左前', tireValueText(this.status.tires.fl, this.status.tires.unit), this.tireUnitLabel(),
-            tireValueTone(this.status.tires.fl)),
-          new MetricSpec('右前', tireValueText(this.status.tires.fr, this.status.tires.unit), this.tireUnitLabel(),
-            tireValueTone(this.status.tires.fr)),
-          new MetricSpec('左后', tireValueText(this.status.tires.rl, this.status.tires.unit), this.tireUnitLabel(),
-            tireValueTone(this.status.tires.rl)),
-          new MetricSpec('右后', tireValueText(this.status.tires.rr, this.status.tires.unit), this.tireUnitLabel(),
-            tireValueTone(this.status.tires.rr))
-        ])
+        this.sectionTitle('后排与中排座椅', '')
+        this.metricGrid(telemetryMetrics(this.status, ['rearSeats']))
+      }
+      .width('100%')
+      .alignItems(HorizontalAlign.Start)
+
+      Column({ space: 9 }) {
+        this.sectionTitle('轮胎与温度', 'bar 原字段与胎温；下方同时展示 kPa 原始胎压。')
+        this.metricGrid(telemetryMetrics(this.status, ['tireBar', 'tireTemp']))
         this.detailsCard([
           new DetailSpec('胎压状态', boolValueText(this.status.tires.warning, '胎压告警', '正常'),
             warningValueTone(this.status.tires.warning)),
-          new DetailSpec('告警车轮', stringOr(this.status.tires.warningWheel, '未知'), ValueTone.NORMAL)
+          new DetailSpec('告警车轮', stringOr(this.status.tires.warningWheel, '未知'), ValueTone.NORMAL),
+          new DetailSpec('左前 kPa', kpaText(this.status.tires.fl), ValueTone.NORMAL),
+          new DetailSpec('右前 kPa', kpaText(this.status.tires.fr), ValueTone.NORMAL),
+          new DetailSpec('左后 kPa', kpaText(this.status.tires.rl), ValueTone.NORMAL),
+          new DetailSpec('右后 kPa', kpaText(this.status.tires.rr), ValueTone.NORMAL)
         ])
       }
       .width('100%')
@@ -862,6 +914,20 @@ export struct FeatureView {
           new MetricSpec('电池温度', numberValueText(this.status.battery.tempC), '°C',
             this.status.battery.tempC === undefined ? ValueTone.MUTED : ValueTone.NORMAL)
         ])
+      }
+      .width('100%')
+      .alignItems(HorizontalAlign.Start)
+
+      Column({ space: 9 }) {
+        this.sectionTitle('续航口径', '燃油原始续航，以及纯电 / 燃油的 CLTC、WLTC 口径。')
+        this.metricGrid(telemetryMetrics(this.status, ['range']))
+      }
+      .width('100%')
+      .alignItems(HorizontalAlign.Start)
+
+      Column({ space: 9 }) {
+        this.sectionTitle('充电口与交流输入', '充电口状态、交流电流电压与慢充功率。')
+        this.metricGrid(telemetryMetrics(this.status, ['chargingInput']))
       }
       .width('100%')
       .alignItems(HorizontalAlign.Start)
@@ -941,8 +1007,38 @@ export struct FeatureView {
             ValueTone.NORMAL),
           new DetailSpec('数据来源', this.status.sample ? '演示数据' : '云端只读', ValueTone.NORMAL),
           new DetailSpec('数据更新时间', relativeTime(this.status.updatedAt), ValueTone.NORMAL),
-          new DetailSpec('最后上报', relativeOr(this.status.lastSeenAt, '未提供'), ValueTone.NORMAL)
+          new DetailSpec('车辆数据时间', relativeOr(this.status.lastSeenAt, '未提供'), ValueTone.NORMAL),
+          new DetailSpec('最后上报时间', relativeOr(this.status.reportedAt, '未提供'), ValueTone.NORMAL),
+          new DetailSpec('累计里程', telemetryDisplay(this.status, 'odometer'), ValueTone.NORMAL)
         ])
+      }
+      .width('100%')
+      .alignItems(HorizontalAlign.Start)
+
+      Column({ space: 9 }) {
+        this.sectionTitle('平均能耗', '')
+        this.metricGrid(telemetryMetrics(this.status, ['efficiency']))
+      }
+      .width('100%')
+      .alignItems(HorizontalAlign.Start)
+
+      Column({ space: 9 }) {
+        this.sectionTitle('充电后统计', '')
+        this.metricGrid(telemetryMetrics(this.status, ['sinceCharge']))
+      }
+      .width('100%')
+      .alignItems(HorizontalAlign.Start)
+
+      Column({ space: 9 }) {
+        this.sectionTitle('加油后统计', '')
+        this.metricGrid(telemetryMetrics(this.status, ['sinceRefuel']))
+      }
+      .width('100%')
+      .alignItems(HorizontalAlign.Start)
+
+      Column({ space: 9 }) {
+        this.sectionTitle('能量分配', '最近一段行程的能量分配占比。')
+        this.metricGrid(telemetryMetrics(this.status, ['energyBreakdown']))
       }
       .width('100%')
       .alignItems(HorizontalAlign.Start)
@@ -952,6 +1048,8 @@ export struct FeatureView {
         this.capabilityCard([
           new CapabilitySpec('实时车况', '电池、门锁、空调、胎压等只读字段', this.hasCapability('status.read')),
           new CapabilitySpec('车辆定位', '经纬度至少一个可用时开放', this.hasCapability('location.read')),
+          new CapabilitySpec('扩展车况字段', '里程、续航口径、充电输入、能耗统计、胎温与后排座椅',
+            this.status.telemetry.length > 0),
           new CapabilitySpec('历史行程', '行程里程与能耗接口尚未接入', false),
           new CapabilitySpec('驾驶行为评分', '缺少事件级数据，不生成评分', false),
           new CapabilitySpec('智驾介入分析', 'ADAS 数据需要额外协议验证', false)
@@ -1094,7 +1192,8 @@ export struct FeatureView {
         this.detailsCard([
           new DetailSpec('哨兵灵敏度', numberWithUnitText(this.status.security.sentrySensitivity, '级'), ValueTone.NORMAL),
           new DetailSpec('围栏半径', numberWithUnitText(this.status.security.geofenceRadiusM, 'm'), ValueTone.NORMAL),
-          new DetailSpec('最后在线', relativeOr(this.status.lastSeenAt, '未提供'), ValueTone.NORMAL),
+          new DetailSpec('车辆数据时间', relativeOr(this.status.lastSeenAt, '未提供'), ValueTone.NORMAL),
+          new DetailSpec('最后上报时间', relativeOr(this.status.reportedAt, '未提供'), ValueTone.NORMAL),
           new DetailSpec('数据更新时间', relativeTime(this.status.updatedAt), ValueTone.NORMAL)
         ])
       }

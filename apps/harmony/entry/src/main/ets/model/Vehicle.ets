@@ -104,6 +104,14 @@ export interface SecurityState {
   alarmActive?: boolean;
 }
 
+export interface TelemetryField {
+  key: string;
+  group: string;
+  label: string;
+  value?: string;
+  unit: string;
+}
+
 export interface VehicleStatus {
   vehicleId: string;
   provider: string;
@@ -122,4 +130,6 @@ export interface VehicleStatus {
   location: LocationState;
   security: SecurityState;
   capabilities: string[];
+  reportedAt?: string;
+  telemetry: TelemetryField[];
 }
